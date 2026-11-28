@@ -218,3 +218,109 @@ export function KanbanPageSkeleton() {
     </div>
   );
 }
+
+/**
+ * Skeleton halaman Arsip Dokumen Digital ZI
+ */
+export function ArsipPageSkeleton() {
+  return (
+    <div className='mx-auto max-w-7xl space-y-6 p-4 md:p-6'>
+      <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+        <div className='space-y-2'>
+          <Skeleton className='h-8 w-72 max-w-full' />
+          <Skeleton className='h-4 w-96 max-w-full' />
+        </div>
+        <Skeleton className='h-10 w-40 rounded-xl' />
+      </div>
+
+      <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+        <Skeleton className='h-10 w-full rounded-xl sm:max-w-sm' />
+        <div className='flex gap-2'>
+          <Skeleton className='h-9 w-24 rounded-lg' />
+          <Skeleton className='h-9 w-24 rounded-lg' />
+          <Skeleton className='h-9 w-24 rounded-lg' />
+        </div>
+      </div>
+
+      <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+        {Array.from({ length: 6 }).map((_, i) => (
+          <Skeleton key={i} className='h-44 rounded-2xl' />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Skeleton halaman Master Data RB (Pilar, Subpilar, Pertanyaan)
+ */
+export function DataRbPageSkeleton() {
+  return (
+    <div className='mx-auto max-w-7xl space-y-6 p-4 md:p-6'>
+      <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+        <div className='space-y-2'>
+          <Skeleton className='h-8 w-72 max-w-full' />
+          <Skeleton className='h-4 w-96 max-w-full' />
+        </div>
+        <Skeleton className='h-10 w-44 rounded-xl' />
+      </div>
+
+      <div className='rounded-2xl border border-slate-200/80 bg-white/80 p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900/70'>
+        <div className='mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+          <Skeleton className='h-9 w-full rounded-lg sm:max-w-xs' />
+          <Skeleton className='h-9 w-36 rounded-lg' />
+        </div>
+        <div className='space-y-3'>
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className='h-16 w-full rounded-xl' />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Skeleton halaman Informasi & Struktur Hierarki Zona Integritas
+ */
+export function InformasiPageSkeleton() {
+  return (
+    <div className='mx-auto max-w-7xl space-y-6 p-4 md:p-6'>
+      <Skeleton className='h-40 w-full rounded-3xl' />
+
+      <div className='flex flex-wrap gap-2'>
+        <Skeleton className='h-10 w-36 rounded-xl' />
+        <Skeleton className='h-10 w-36 rounded-xl' />
+        <Skeleton className='h-10 w-40 rounded-xl' />
+      </div>
+
+      <div className='space-y-4'>
+        {Array.from({ length: 5 }).map((_, i) => (
+          <Skeleton key={i} className='h-24 w-full rounded-2xl' />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Skeleton halaman Profil Pengguna & Preferensi Notifikasi WA
+ */
+export function ProfilePageSkeleton() {
+  return (
+    <div className='mx-auto max-w-7xl space-y-6 p-4 pt-6 md:p-8'>
+      <div className='space-y-2'>
+        <Skeleton className='h-8 w-64 max-w-full' />
+        <Skeleton className='h-4 w-96 max-w-full' />
+      </div>
+
+      <div className='grid gap-6 lg:grid-cols-3'>
+        <Skeleton className='h-72 rounded-2xl' />
+        <div className='space-y-6 lg:col-span-2'>
+          <Skeleton className='h-64 rounded-2xl' />
+          <Skeleton className='h-48 rounded-2xl' />
+        </div>
+      </div>
+    </div>
+  );
+}
