@@ -218,6 +218,20 @@ async function runMigration() {
   await client.query(migrationSql);
   console.log('Migration executed successfully!');
 
+  const waAuthMigrationPath = path.join(
+    __dirname,
+    '..',
+    'supabase',
+    'migrations',
+    '20261126000000_wa_auth_session.sql'
+  );
+  if (fs.existsSync(waAuthMigrationPath)) {
+    const waAuthSql = fs.readFileSync(waAuthMigrationPath, 'utf8');
+    console.log('Executing wa_auth_session migration SQL...');
+    await client.query(waAuthSql);
+    console.log('wa_auth_session migration executed successfully!');
+  }
+
   // Verify created tables
   const res = await client.query(`
     SELECT table_name 
