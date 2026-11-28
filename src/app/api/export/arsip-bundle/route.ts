@@ -217,7 +217,7 @@ Jumlah Berkas : ${items.length} dokumen arsip resmi terverifikasi.
         Expires: '0'
       }
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     // eslint-disable-next-line no-console
     console.error(
       '[API-EXPORT-ARSIP-BUNDLE] Error creating ZIP archive:',
@@ -225,9 +225,7 @@ Jumlah Berkas : ${items.length} dokumen arsip resmi terverifikasi.
     );
     return NextResponse.json(
       {
-        error:
-          error?.message ||
-          'Terjadi kesalahan internal saat membuat bundle arsip ZIP.'
+        error: 'Terjadi kesalahan internal saat membuat bundle arsip ZIP.'
       },
       { status: 500 }
     );

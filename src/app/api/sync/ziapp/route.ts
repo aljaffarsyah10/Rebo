@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@clerk/nextjs/server';
+import { z } from 'zod';
 import {
   generateZIAPPSyncPayloadAction,
   getZIAPPSyncSummaryAction,
@@ -6,6 +8,32 @@ import {
 } from '@/actions/ziapp-sync-actions';
 
 export const dynamic = 'force-dynamic';
+
+const ziappGetQuerySchema = z.object({
+  periodeId: z.string().trim().min(1).max(100).optional(),
+  status: z.enum(['ready', 'synced', 'all']).default('ready'),
+  summary: z.enum(['true', 'false']).optional()
+});
+
+const ziappPostBodySchema = z
+  .object({
+    id_pertanyaan: z
+      .union([z.string().trim().min(1).max(100), z.number().int().positive()])
+      .optional(),
+    idPertanyaan: z
+      .union([z.string().trim().min(1).max(100), z.number().int().positive()])
+      .optional(),
+    id_periode: z.string().trim().min(1).max(100).optional(),
+    idPeriode: z.string().trim().min(1).max(100).optional(),
+    notes: z.string().trim().max(1000).optional()
+  })
+  .refine(
+    (data) =>
+      data.id_pertanyaan !== undefined || data.idPertanyaan !== undefined,
+    {
+      message: 'Field "id_pertanyaan" wajib disertakan.'
+    }
+  );
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -40,10 +68,33 @@ export async function OPTIONS() {
  */
 export async function GET(request: NextRequest) {
   try {
+    const { userId } = await auth();
+    if (!userId) {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401, headers: CORS_HEADERS }
+      );
+    }
+
     const searchParams = request.nextUrl.searchParams;
-    const periodeId = searchParams.get('periodeId') || undefined;
-    const filterStatus = searchParams.get('status')?.toLowerCase() || 'ready';
-    const isSummaryOnly = searchParams.get('summary') === 'true';
+    const parsedQuery = ziappGetQuerySchema.safeParse({
+      periodeId: searchParams.get('periodeId') ?? undefined,
+      status: searchParams.get('status')?.toLowerCase() ?? undefined,
+      summary: searchParams.get('summary')?.toLowerCase() ?? undefined
+    });
+
+    if (!parsedQuery.success) {
+      return NextResponse.json(
+        {
+          error: 'Parameter query tidak valid.',
+          details: parsedQuery.error.flatten().fieldErrors
+        },
+        { status: 400, headers: CORS_HEADERS }
+      );
+    }
+
+    const { periodeId, status: filterStatus, summary } = parsedQuery.data;
+    const isSummaryOnly = summary === 'true';
 
     // Jika parameter summary=true diminta
     if (isSummaryOnly) {
@@ -107,14 +158,12 @@ export async function GET(request: NextRequest) {
         }
       }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     // eslint-disable-next-line no-console
     console.error('[API-SYNC-ZIAPP] Unexpected error:', error);
     return NextResponse.json(
       {
-        error:
-          error?.message ||
-          'Terjadi kesalahan internal saat mengambil payload ZIAPP.'
+        error: 'Terjadi kesalahan internal saat mengambil payload ZIAPP.'
       },
       { status: 500, headers: CORS_HEADERS }
     );
@@ -132,20 +181,46 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const idPertanyaan = body.id_pertanyaan || body.idPertanyaan;
-
-    if (!idPertanyaan) {
+    const { userId } = await auth();
+    if (!userId) {
       return NextResponse.json(
-        { error: 'Field "id_pertanyaan" wajib disertakan.' },
+        { error: 'Unauthorized' },
+        { status: 401, headers: CORS_HEADERS }
+      );
+    }
+
+    let rawBody: unknown;
+    try {
+      rawBody = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: 'Payload JSON tidak valid.' },
         { status: 400, headers: CORS_HEADERS }
       );
     }
 
+    const parsedBody = ziappPostBodySchema.safeParse(rawBody);
+    if (!parsedBody.success) {
+      return NextResponse.json(
+        {
+          error:
+            parsedBody.error.issues[0]?.message ||
+            'Data permintaan tidak valid.'
+        },
+        { status: 400, headers: CORS_HEADERS }
+      );
+    }
+
+    const body = parsedBody.data;
+    const idPertanyaan = (body.id_pertanyaan ?? body.idPertanyaan)!;
+    const idPeriode = body.id_periode ?? body.idPeriode;
+    const notes =
+      body.notes || 'Disinkronkan via API Endpoint / REBO Sync Assistant';
+
     const result = await markAsSyncedToZIAPPAction(
       idPertanyaan,
-      body.id_periode || body.idPeriode,
-      body.notes || 'Disinkronkan via API Endpoint / REBO Sync Assistant'
+      idPeriode,
+      notes
     );
 
     if (!result.success) {
@@ -163,13 +238,12 @@ export async function POST(request: NextRequest) {
       },
       { status: 200, headers: CORS_HEADERS }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     // eslint-disable-next-line no-console
     console.error('[API-SYNC-ZIAPP-POST] Unexpected error:', error);
     return NextResponse.json(
       {
-        error:
-          error?.message || 'Gagal memproses konfirmasi sinkronisasi ZIAPP.'
+        error: 'Gagal memproses konfirmasi sinkronisasi ZIAPP.'
       },
       { status: 500, headers: CORS_HEADERS }
     );

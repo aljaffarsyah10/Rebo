@@ -1,6 +1,21 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
+import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+
+const pilarHasilPutSchema = z.object({
+  id_pilarHasil: z.union([
+    z.string().trim().min(1, 'id_pilarHasil wajib diisi'),
+    z.number().int().positive('id_pilarHasil tidak valid')
+  ]),
+  skor_pilarHasil: z.preprocess(
+    (v) => (v === null || v === '' ? undefined : v),
+    z.coerce
+      .number({ invalid_type_error: 'skor_pilarHasil harus berupa angka' })
+      .finite('skor_pilarHasil tidak valid')
+      .min(0, 'skor_pilarHasil tidak boleh negatif')
+  )
+});
 
 export async function PUT(request: Request) {
   try {
@@ -18,14 +33,28 @@ export async function PUT(request: Request) {
       );
     }
 
-    const body = await request.json();
-    const { id_pilarHasil, skor_pilarHasil } = body;
-    if (!id_pilarHasil) {
+    let rawBody: unknown;
+    try {
+      rawBody = await request.json();
+    } catch {
       return NextResponse.json(
-        { error: 'id_pilarHasil wajib' },
+        { error: 'Payload JSON tidak valid' },
         { status: 400 }
       );
     }
+
+    const parsed = pilarHasilPutSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error:
+            parsed.error.issues[0]?.message || 'Data permintaan tidak valid'
+        },
+        { status: 400 }
+      );
+    }
+
+    const { id_pilarHasil, skor_pilarHasil } = parsed.data;
 
     const supabase = await createClient();
     const { data, error } = await supabase
@@ -33,16 +62,30 @@ export async function PUT(request: Request) {
       .update({ skor_pilarHasil })
       .eq('id_pilarHasil', id_pilarHasil)
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      // eslint-disable-next-line no-console
+      console.error('[API-PILAR-HASIL] Supabase update error:', error);
+      return NextResponse.json(
+        { error: 'Gagal memperbarui skor pilarHasil' },
+        { status: 500 }
+      );
+    }
+
+    if (!data) {
+      return NextResponse.json(
+        { error: 'Data pilarHasil tidak ditemukan' },
+        { status: 404 }
+      );
     }
 
     return NextResponse.json({ success: true, data });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    // eslint-disable-next-line no-console
+    console.error('[API-PILAR-HASIL] Unexpected error:', err);
     return NextResponse.json(
-      { error: err.message || 'Unknown' },
+      { error: 'Terjadi kesalahan internal server' },
       { status: 500 }
     );
   }

@@ -1,6 +1,23 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
+import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+
+const statusPostSchema = z.object({
+  id_pertanyaan: z.union([
+    z.string().trim().min(1, 'id_pertanyaan wajib diisi'),
+    z.number().int().positive('id_pertanyaan tidak valid')
+  ]),
+  status: z
+    .string()
+    .trim()
+    .min(1, 'status wajib diisi')
+    .refine(
+      (val) =>
+        /dikirim|disetujui|approve|approved|ditolak|reject|rejected/i.test(val),
+      { message: 'Nilai status tidak dikenali' }
+    )
+});
 
 // POST: update status for a bukti
 async function postHandler(request: Request) {
@@ -10,15 +27,29 @@ async function postHandler(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await request.json();
-    const { id_pertanyaan, status } = body;
-
-    if (!id_pertanyaan || !status) {
+    let rawBody: unknown;
+    try {
+      rawBody = await request.json();
+    } catch {
       return NextResponse.json(
-        { error: 'id_pertanyaan dan status wajib diisi' },
+        { error: 'Payload JSON tidak valid' },
         { status: 400 }
       );
     }
+
+    const parsed = statusPostSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error:
+            parsed.error.issues[0]?.message ||
+            'id_pertanyaan dan status wajib diisi dengan benar'
+        },
+        { status: 400 }
+      );
+    }
+
+    const { id_pertanyaan, status } = parsed.data;
 
     // Role validation: Approve and Reject actions are restricted to admin
     const isApproveReject =
@@ -39,12 +70,12 @@ async function postHandler(request: Request) {
 
     // Build update payload. Do NOT write a non-existent `status` column.
     // The DB column is `status_kelengkapan` (numeric completeness state).
-    const updatePayload: any = {};
-    if (status && /dikirim/i.test(status)) {
+    const updatePayload: { status_kelengkapan?: number } = {};
+    if (/dikirim/i.test(status)) {
       updatePayload.status_kelengkapan = 1;
-    } else if (status && /disetujui|approve|approved/i.test(status)) {
+    } else if (/disetujui|approve|approved/i.test(status)) {
       updatePayload.status_kelengkapan = 2;
-    } else if (status && /ditolak|reject|rejected/i.test(status)) {
+    } else if (/ditolak|reject|rejected/i.test(status)) {
       // rejected -> mark with completeness code 3
       updatePayload.status_kelengkapan = 3;
     }
@@ -56,10 +87,15 @@ async function postHandler(request: Request) {
       .update(updatePayload)
       .eq('id_pertanyaan', id_pertanyaan)
       .select('*, statusBukti (id_status, nama_status)')
-      .single();
+      .maybeSingle();
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      // eslint-disable-next-line no-console
+      console.error('[API-STATUS] Supabase update error:', error);
+      return NextResponse.json(
+        { error: 'Gagal memperbarui status bukti dukung' },
+        { status: 500 }
+      );
     }
 
     if (!data) {
@@ -79,9 +115,11 @@ async function postHandler(request: Request) {
     };
 
     return NextResponse.json({ success: true, data: flattened });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    // eslint-disable-next-line no-console
+    console.error('[API-STATUS-POST] Unexpected error:', err);
     return NextResponse.json(
-      { error: err.message || 'Unknown error' },
+      { error: 'Terjadi kesalahan internal server' },
       { status: 500 }
     );
   }
@@ -100,12 +138,20 @@ async function getHandler() {
       .from('statusBukti')
       .select('id_status, nama_status')
       .order('id_status', { ascending: true });
-    if (error)
-      return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) {
+      // eslint-disable-next-line no-console
+      console.error('[API-STATUS-GET] Supabase query error:', error);
+      return NextResponse.json(
+        { error: 'Gagal memuat daftar status' },
+        { status: 500 }
+      );
+    }
     return NextResponse.json({ success: true, data });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    // eslint-disable-next-line no-console
+    console.error('[API-STATUS-GET] Unexpected error:', err);
     return NextResponse.json(
-      { error: err.message || 'Unknown error' },
+      { error: 'Terjadi kesalahan internal server' },
       { status: 500 }
     );
   }

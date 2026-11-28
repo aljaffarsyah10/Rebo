@@ -61,13 +61,12 @@ export async function GET(request: NextRequest) {
         Expires: '0'
       }
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     // eslint-disable-next-line no-console
     console.error('[API-EXPORT-LKE] Error generating Excel export:', error);
     return NextResponse.json(
       {
         error:
-          error?.message ||
           'Terjadi kesalahan internal saat membuat file Excel Kertas Kerja LKE.'
       },
       { status: 500 }

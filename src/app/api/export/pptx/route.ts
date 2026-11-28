@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@clerk/nextjs/server';
 import {
   generatePptxDeck,
   DEFAULT_PRESENTATION_DATA,
@@ -12,9 +13,23 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   try {
+    const { userId } = await auth();
+    if (!userId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { searchParams } = new URL(request.url);
     const tahunParam = searchParams.get('tahun');
     const tahun = tahunParam ? parseInt(tahunParam, 10) : 2026;
+    if (
+      tahunParam &&
+      (!Number.isInteger(tahun) || tahun < 2000 || tahun > 2100)
+    ) {
+      return NextResponse.json(
+        { error: 'Parameter tahun tidak valid' },
+        { status: 400 }
+      );
+    }
 
     // Ambil konfigurasi Satker aktif & data riil jika tersedia
     let activeSatker = DEFAULT_PRESENTATION_DATA.satkerName;
@@ -139,12 +154,12 @@ export async function GET(request: NextRequest) {
         'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate'
       }
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    // eslint-disable-next-line no-console
+    console.error('[API-EXPORT-PPTX] Error generating PPTX:', error);
     return NextResponse.json(
       {
-        error:
-          error?.message ||
-          'Terjadi kesalahan internal saat membuat berkas presentasi PPTX.'
+        error: 'Terjadi kesalahan internal saat membuat berkas presentasi PPTX.'
       },
       { status: 500 }
     );

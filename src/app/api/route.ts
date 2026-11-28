@@ -1,6 +1,36 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
+import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
+
+const idPertanyaanSchema = z.union([
+  z.string().trim().min(1, 'id_pertanyaan wajib diisi'),
+  z.number().int().positive('id_pertanyaan tidak valid')
+]);
+
+const optionalNullableNumber = z
+  .union([z.number().finite(), z.null()])
+  .optional();
+
+const optionalNullableString = z.union([z.string(), z.null()]).optional();
+
+const postBuktiSchema = z.object({
+  id_pertanyaan: idPertanyaanSchema,
+  link_bukti: z.string().trim().min(1, 'link_bukti wajib diisi'),
+  id_kategori: optionalNullableNumber,
+  nilai_akhir: optionalNullableNumber,
+  catatan_user: optionalNullableString,
+  catatan_koordinator: optionalNullableString
+});
+
+const putBuktiSchema = z.object({
+  id_pertanyaan: idPertanyaanSchema,
+  link_bukti: z.string().trim().min(1).optional(),
+  id_kategori: optionalNullableNumber,
+  nilai_akhir: optionalNullableNumber,
+  catatan_user: optionalNullableString,
+  catatan_koordinator: optionalNullableString
+});
 
 // POST handler - create or upsert a record.
 export async function POST(request: Request) {
@@ -10,7 +40,27 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await request.json();
+    let rawBody: unknown;
+    try {
+      rawBody = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: 'Payload JSON tidak valid' },
+        { status: 400 }
+      );
+    }
+
+    const parsed = postBuktiSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error:
+            parsed.error.issues[0]?.message || 'Data permintaan tidak valid'
+        },
+        { status: 400 }
+      );
+    }
+
     const {
       link_bukti,
       id_kategori,
@@ -18,39 +68,17 @@ export async function POST(request: Request) {
       nilai_akhir,
       catatan_user,
       catatan_koordinator
-    } = body;
-
-    // Minimal required fields from frontend: id_pertanyaan and link_bukti.
-    if (!id_pertanyaan) {
-      return NextResponse.json(
-        { error: 'id_pertanyaan wajib diisi' },
-        { status: 400 }
-      );
-    }
-
-    if (!link_bukti) {
-      return NextResponse.json(
-        { error: 'link_bukti wajib diisi' },
-        { status: 400 }
-      );
-    }
+    } = parsed.data;
 
     const supabase = await createClient();
-    // build insert payload, allow id_kategori and nilai_akhir to be null/undefined
-    const insertData: Record<string, any> = {
+    const insertData: Record<string, unknown> = {
       id_pertanyaan,
       link_bukti
     };
-    if (Object.prototype.hasOwnProperty.call(body, 'id_kategori')) {
-      insertData.id_kategori = id_kategori;
-    }
-    if (Object.prototype.hasOwnProperty.call(body, 'nilai_akhir')) {
-      insertData.nilai_akhir = nilai_akhir;
-    }
-    if (Object.prototype.hasOwnProperty.call(body, 'catatan_user')) {
-      insertData.catatan_user = catatan_user;
-    }
-    if (Object.prototype.hasOwnProperty.call(body, 'catatan_koordinator')) {
+    if (id_kategori !== undefined) insertData.id_kategori = id_kategori;
+    if (nilai_akhir !== undefined) insertData.nilai_akhir = nilai_akhir;
+    if (catatan_user !== undefined) insertData.catatan_user = catatan_user;
+    if (catatan_koordinator !== undefined) {
       insertData.catatan_koordinator = catatan_koordinator;
     }
 
@@ -63,13 +91,20 @@ export async function POST(request: Request) {
       .single();
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      // eslint-disable-next-line no-console
+      console.error('[API-ROOT-POST] Supabase upsert error:', error);
+      return NextResponse.json(
+        { error: 'Gagal menyimpan data bukti dukung' },
+        { status: 500 }
+      );
     }
 
     return NextResponse.json({ success: true, data });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    // eslint-disable-next-line no-console
+    console.error('[API-ROOT-POST] Unexpected error:', err);
     return NextResponse.json(
-      { error: err.message || 'Unknown error' },
+      { error: 'Terjadi kesalahan internal server' },
       { status: 500 }
     );
   }
@@ -84,7 +119,28 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await request.json();
+    let rawBody: unknown;
+    try {
+      rawBody = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: 'Payload JSON tidak valid' },
+        { status: 400 }
+      );
+    }
+
+    const parsed = putBuktiSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error:
+            parsed.error.issues[0]?.message ||
+            'id_pertanyaan wajib diisi untuk melakukan update'
+        },
+        { status: 400 }
+      );
+    }
+
     const {
       link_bukti,
       id_kategori,
@@ -92,17 +148,10 @@ export async function PUT(request: Request) {
       nilai_akhir,
       catatan_user,
       catatan_koordinator
-    } = body;
-
-    if (!id_pertanyaan) {
-      return NextResponse.json(
-        { error: 'id_pertanyaan wajib diisi untuk melakukan update' },
-        { status: 400 }
-      );
-    }
+    } = parsed.data;
 
     // Build update payload with only present fields
-    const updateData: Record<string, any> = {};
+    const updateData: Record<string, unknown> = {};
     if (link_bukti !== undefined) updateData.link_bukti = link_bukti;
     if (id_kategori !== undefined) updateData.id_kategori = id_kategori;
     if (nilai_akhir !== undefined) updateData.nilai_akhir = nilai_akhir;
@@ -124,13 +173,20 @@ export async function PUT(request: Request) {
       .eq('id_pertanyaan', id_pertanyaan);
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      // eslint-disable-next-line no-console
+      console.error('[API-ROOT-PUT] Supabase update error:', error);
+      return NextResponse.json(
+        { error: 'Gagal memperbarui data bukti dukung' },
+        { status: 500 }
+      );
     }
 
     return NextResponse.json({ success: true });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    // eslint-disable-next-line no-console
+    console.error('[API-ROOT-PUT] Unexpected error:', err);
     return NextResponse.json(
-      { error: err.message || 'Unknown error' },
+      { error: 'Terjadi kesalahan internal server' },
       { status: 500 }
     );
   }
