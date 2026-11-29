@@ -160,7 +160,7 @@ Meskipun sudah ada portal pengumpulan evaluasi RB dari pusat yaitu **ZIAPP**, **
    - Rekomendasi/catatan revisi langsung terkonversi menjadi kartu tugas berbatas waktu (*deadline*).
 
 ### 🤖 Mekanisme Jembatan & Auto-Submit ke Web Pusat (ZIAPP):
-- **REBO Chrome Extension (Sync Assistant — Direkomendasikan):** Ekstensi browser ringan yang membaca data link REBO yang sudah *verified*, lalu mengisikan form pada Web Pusat ZIAPP secara otomatis (*auto-fill*) dengan 1 klik tanpa kendala CAPTCHA/SSO.
+- **REBO Chrome Extension (Sync Assistant — Direkomendasikan):** Ekstensi browser ringan (`extensions/rebo-sync-assistant`) dengan default URL produksi `https://rebo.sitarokab.bps.go.id` serta switch cepat **Produksi / Lokal**, yang membaca data link REBO yang sudah *verified* lalu mengisikan form pada Web Pusat ZIAPP secara otomatis (*auto-fill*) dengan 1 klik tanpa kendala CAPTCHA/SSO.
 - **RPA / Headless Browser Worker:** Skrip otomatisasi (Puppeteer/Playwright) untuk proses submit batch berkala.
 - **Submission Status Tracking:** Status indikator tercatat transparan: `Draft` ➔ `Verified Internal` ➔ `Siap Kirim ke ZIAPP` ➔ `Tersinkron ke ZIAPP` lengkap dengan bukti *audit log*.
 
@@ -193,7 +193,7 @@ Meskipun sudah ada portal pengumpulan evaluasi RB dari pusat yaitu **ZIAPP**, **
 
 ```plaintext
 /rebo
-├── /overview                   # Dashboard utama ringkasan sistem, KPI, & quick actions
+├── /overview                   # Beranda ringkas fokus aksi utama, tahap aktif, widget progres, & pengumuman floating
 ├── /formRB
 │   ├── /area                   # Pemilihan Area (Pengungkit - Pemenuhan & Reform)
 │   ├── /pemenuhan              # Daftar Pilar 1 s.d. 6 Area Pemenuhan
@@ -231,6 +231,8 @@ Meskipun sudah ada portal pengumpulan evaluasi RB dari pusat yaitu **ZIAPP**, **
 | **Operator (Tim Kerja)** | Mengisi jawaban LKE, mengunggah multi-dokumen bukti dukung, memilih nilai mandiri, dan menindaklanjuti revisi pada Kanban. |
 | **TPI / Verifikator** | Hak akses reviu dan audit independen lintas pilar untuk inspektorat atau tim penilai internal. |
 
+> Seluruh *Server Actions* mutasi dan API endpoint terproteksi dijaga secara berlapis melalui `src/middleware.ts`, `src/lib/auth/server-guard.ts` (`requireAuthUser` / `requireRole`), serta validasi skema `zod`.
+
 ---
 
 ## 🗄️ Panduan Migrasi Database & Data Seeding
@@ -262,6 +264,7 @@ Jika ingin menjalankan migrasi melalui **SQL Editor** pada [Supabase Dashboard](
 - Jalankan file: [supabase/migrations/20261121000000_rebo_v2_schema.sql](supabase/migrations/20261121000000_rebo_v2_schema.sql)
 - Jalankan file: [supabase/migrations/20261121000001_arsip_dokumen.sql](supabase/migrations/20261121000001_arsip_dokumen.sql)
 - Jalankan file: [supabase/migrations/20261126000000_wa_auth_session.sql](supabase/migrations/20261126000000_wa_auth_session.sql) *(untuk penyimpanan sesi WhatsApp Baileys persisten di cloud)*
+- Jalankan file: [supabase/migrations/20261129000000_persist_in_memory_modules.sql](supabase/migrations/20261129000000_persist_in_memory_modules.sql) *(untuk persistensi modul anggaran, kepatuhan disiplin/LHKPN, fasilitas difabel, dan riwayat backup)*
 
 ---
 
