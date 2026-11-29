@@ -232,6 +232,23 @@ async function runMigration() {
     console.log('wa_auth_session migration executed successfully!');
   }
 
+  const persistModulesMigrationPath = path.join(
+    __dirname,
+    '..',
+    'supabase',
+    'migrations',
+    '20261129000000_persist_in_memory_modules.sql'
+  );
+  if (fs.existsSync(persistModulesMigrationPath)) {
+    const persistModulesSql = fs.readFileSync(
+      persistModulesMigrationPath,
+      'utf8'
+    );
+    console.log('Executing persist_in_memory_modules migration SQL...');
+    await client.query(persistModulesSql);
+    console.log('persist_in_memory_modules migration executed successfully!');
+  }
+
   // Verify created tables
   const res = await client.query(`
     SELECT table_name 

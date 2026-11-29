@@ -2,6 +2,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { createClient } from '@/lib/supabase/server';
 import { requireAuthUser, requireRole } from '@/lib/auth/server-guard';
 import {
   ItemAnggaranZI,
@@ -11,14 +12,6 @@ import {
   StatusPelaksanaanAnggaran
 } from '@/lib/budget/budget-types';
 
-// ==============================================================================
-// IN-MEMORY PERSISTENCE STORE
-// Menyimpan item pagu dan realisasi anggaran ZI/RB selama runtime server berjalan
-// ==============================================================================
-let globalBudgetItems: ItemAnggaranZI[] = [
-  ...DEFAULT_MOCK_BUDGET_ITEMS.map((item) => ({ ...item }))
-];
-
 /**
  * Parameter filter untuk query anggaran ZI
  */
@@ -27,6 +20,61 @@ interface BudgetFilterParams {
   status?: StatusPelaksanaanAnggaran | 'ALL';
   search?: string;
   tahun?: number;
+}
+
+function mapRowToBudgetItem(row: Record<string, any>): ItemAnggaranZI {
+  return {
+    id: String(row.id),
+    kode_mak: String(row.kode_mak),
+    nama_kegiatan: String(row.nama_kegiatan),
+    pilar_id: Number(row.pilar_id),
+    pagu_anggaran_rp: Number(row.pagu_anggaran_rp) || 0,
+    realisasi_anggaran_rp: Number(row.realisasi_anggaran_rp) || 0,
+    sisa_anggaran_rp: Number(row.sisa_anggaran_rp) || 0,
+    persentase_penyerapan: Number(row.persentase_penyerapan) || 0,
+    status_pelaksanaan: row.status_pelaksanaan as StatusPelaksanaanAnggaran,
+    tanggal_kegiatan: String(row.tanggal_kegiatan),
+    no_spj_atau_bukti: String(row.no_spj_atau_bukti || '-'),
+    keterangan: String(row.keterangan || ''),
+    tahun: row.tahun ? Number(row.tahun) : 2026,
+    penanggung_jawab: row.penanggung_jawab
+      ? String(row.penanggung_jawab)
+      : 'Tim Kerja ZI BPS Sitaro'
+  };
+}
+
+async function fetchOrSeedBudgetItems(): Promise<ItemAnggaranZI[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('rebo_budget_items')
+    .select('*')
+    .order('id', { ascending: true });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (!data || data.length === 0) {
+    const seedPayload = DEFAULT_MOCK_BUDGET_ITEMS.map((item) => ({
+      ...item,
+      tahun: item.tahun || 2026,
+      penanggung_jawab: item.penanggung_jawab || 'Tim Kerja ZI BPS Sitaro'
+    }));
+
+    const { data: seeded, error: seedError } = await supabase
+      .from('rebo_budget_items')
+      .upsert(seedPayload, { onConflict: 'id' })
+      .select('*')
+      .order('id', { ascending: true });
+
+    if (seedError) {
+      throw new Error(seedError.message);
+    }
+
+    return (seeded || []).map(mapRowToBudgetItem);
+  }
+
+  return data.map(mapRowToBudgetItem);
 }
 
 /**
@@ -48,7 +96,8 @@ export async function getBudgetListAction(
       filter = tahunOrFilter;
     }
 
-    let list = [...globalBudgetItems];
+    const allItems = await fetchOrSeedBudgetItems();
+    let list = [...allItems];
 
     if (filter.tahun) {
       list = list.filter((item) => (item.tahun || 2026) === filter.tahun);
@@ -75,15 +124,11 @@ export async function getBudgetListAction(
       );
     }
 
-    // Urutkan berdasarkan ID
     list.sort((a, b) => a.id.localeCompare(b.id));
 
-    // Summary dihitung berdasarkan total item yang sesuai tahun (atau semua item aktif)
     const baseItemsForSummary = filter.tahun
-      ? globalBudgetItems.filter(
-          (item) => (item.tahun || 2026) === filter.tahun
-        )
-      : globalBudgetItems;
+      ? allItems.filter((item) => (item.tahun || 2026) === filter.tahun)
+      : allItems;
 
     const summary = calculateBudgetSummary(baseItemsForSummary);
 
@@ -127,6 +172,7 @@ export async function saveBudgetItemAction(
       };
     }
 
+    const supabase = await createClient();
     const pagu = Math.max(0, Number(data.pagu_anggaran_rp) || 0);
     const realisasi = Math.max(0, Number(data.realisasi_anggaran_rp) || 0);
     const sisa = Math.max(0, pagu - realisasi);
@@ -145,14 +191,20 @@ export async function saveBudgetItemAction(
     }
 
     if (data.id) {
-      // Update existing item
-      const index = globalBudgetItems.findIndex((i) => i.id === data.id);
-      if (index === -1) {
+      const { data: existing, error: findError } = await supabase
+        .from('rebo_budget_items')
+        .select('*')
+        .eq('id', data.id)
+        .maybeSingle();
+
+      if (findError) {
+        return { success: false, error: findError.message };
+      }
+      if (!existing) {
         return { success: false, error: 'Data anggaran tidak ditemukan' };
       }
 
-      const updatedItem: ItemAnggaranZI = {
-        ...globalBudgetItems[index],
+      const payload = {
         kode_mak: data.kode_mak.trim(),
         nama_kegiatan: data.nama_kegiatan.trim(),
         pilar_id: Number(data.pilar_id),
@@ -167,16 +219,38 @@ export async function saveBudgetItemAction(
         keterangan: data.keterangan?.trim() || '',
         penanggung_jawab:
           data.penanggung_jawab?.trim() || 'Tim Kerja ZI BPS Sitaro',
-        tahun: data.tahun || 2026
+        tahun: data.tahun || existing.tahun || 2026
       };
 
-      globalBudgetItems[index] = updatedItem;
+      const { data: updated, error: updateError } = await supabase
+        .from('rebo_budget_items')
+        .update(payload)
+        .eq('id', data.id)
+        .select('*')
+        .single();
+
+      if (updateError) {
+        return { success: false, error: updateError.message };
+      }
+
       revalidatePath('/rebo/budget');
-      return { success: true, item: updatedItem };
+      return { success: true, item: mapRowToBudgetItem(updated) };
     } else {
-      // Create new item
-      const nextNum = globalBudgetItems.length + 1;
-      const newId = `ZI-BDG-2026-${String(nextNum).padStart(3, '0')}`;
+      const { data: existingIds, error: listErr } = await supabase
+        .from('rebo_budget_items')
+        .select('id');
+
+      if (listErr) {
+        return { success: false, error: listErr.message };
+      }
+
+      const maxNum = (existingIds || []).reduce((max, row) => {
+        const match = String(row.id).match(/(\d+)$/);
+        const num = match ? parseInt(match[1], 10) : 0;
+        return num > max ? num : max;
+      }, 0);
+      const tahun = data.tahun || 2026;
+      const newId = `ZI-BDG-${tahun}-${String(maxNum + 1).padStart(3, '0')}`;
 
       const newItem: ItemAnggaranZI = {
         id: newId,
@@ -194,12 +268,21 @@ export async function saveBudgetItemAction(
         keterangan: data.keterangan?.trim() || '',
         penanggung_jawab:
           data.penanggung_jawab?.trim() || 'Tim Kerja ZI BPS Sitaro',
-        tahun: data.tahun || 2026
+        tahun
       };
 
-      globalBudgetItems.push(newItem);
+      const { data: inserted, error: insertError } = await supabase
+        .from('rebo_budget_items')
+        .insert(newItem)
+        .select('*')
+        .single();
+
+      if (insertError) {
+        return { success: false, error: insertError.message };
+      }
+
       revalidatePath('/rebo/budget');
-      return { success: true, item: newItem };
+      return { success: true, item: mapRowToBudgetItem(inserted) };
     }
   } catch (error: any) {
     console.error('Error in saveBudgetItemAction:', error);
@@ -226,12 +309,21 @@ export async function deleteBudgetItemAction(id: string): Promise<{
       };
     }
 
-    const index = globalBudgetItems.findIndex((i) => i.id === id);
-    if (index === -1) {
+    const supabase = await createClient();
+    const { data: deleted, error } = await supabase
+      .from('rebo_budget_items')
+      .delete()
+      .eq('id', id)
+      .select('id');
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    if (!deleted || deleted.length === 0) {
       return { success: false, error: 'Data anggaran tidak ditemukan' };
     }
 
-    globalBudgetItems.splice(index, 1);
     revalidatePath('/rebo/budget');
     return { success: true };
   } catch (error: any) {
@@ -263,14 +355,48 @@ export async function resetBudgetToDefaultAction(): Promise<{
       };
     }
 
-    globalBudgetItems = [
-      ...DEFAULT_MOCK_BUDGET_ITEMS.map((item) => ({ ...item }))
-    ];
+    const supabase = await createClient();
+    const { error: deleteError } = await supabase
+      .from('rebo_budget_items')
+      .delete()
+      .neq('id', '');
+
+    if (deleteError) {
+      return {
+        success: false,
+        data: [],
+        summary: calculateBudgetSummary([]),
+        error: deleteError.message
+      };
+    }
+
+    const seedPayload = DEFAULT_MOCK_BUDGET_ITEMS.map((item) => ({
+      ...item,
+      tahun: item.tahun || 2026,
+      penanggung_jawab: item.penanggung_jawab || 'Tim Kerja ZI BPS Sitaro'
+    }));
+
+    const { data: inserted, error: insertError } = await supabase
+      .from('rebo_budget_items')
+      .insert(seedPayload)
+      .select('*')
+      .order('id', { ascending: true });
+
+    if (insertError) {
+      return {
+        success: false,
+        data: [],
+        summary: calculateBudgetSummary([]),
+        error: insertError.message
+      };
+    }
+
+    const items = (inserted || []).map(mapRowToBudgetItem);
     revalidatePath('/rebo/budget');
     return {
       success: true,
-      data: globalBudgetItems,
-      summary: calculateBudgetSummary(globalBudgetItems)
+      data: items,
+      summary: calculateBudgetSummary(items)
     };
   } catch (error: any) {
     console.error('Error in resetBudgetToDefaultAction:', error);

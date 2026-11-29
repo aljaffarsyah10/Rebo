@@ -34,13 +34,19 @@ export async function getLeaderboardPilarAction(periodeId?: string): Promise<{
       // 1. Ambil agregasi data dari monitoring action
       const monitoringResult = await getMonitoringDashboardData(periodeId);
 
+      if (!monitoringResult.success) {
+        throw new Error(
+          monitoringResult.error ||
+            'Gagal memuat data monitoring pilar dari Supabase'
+        );
+      }
+
       if (
-        !monitoringResult.success ||
         !monitoringResult.data ||
         !monitoringResult.data.pilars ||
         monitoringResult.data.pilars.length === 0
       ) {
-        // Fallback ke mock data 2026
+        // Fallback ke mock data 2026 hanya jika Supabase benar-benar belum memiliki data pilar
         const rankedItems = calculateLeaderboardRanks(
           MOCK_PILAR_LEADERBOARD_RAW
         );
@@ -148,9 +154,7 @@ export async function getLeaderboardPilarAction(periodeId?: string): Promise<{
             skor_riil:
               pilar.nilaiVerifikasi > 0
                 ? pilar.nilaiVerifikasi
-                : pilar.nilaiMandiri > 0
-                  ? pilar.nilaiMandiri
-                  : fallbackItem.skor_riil,
+                : pilar.nilaiMandiri,
             skor_maksimal:
               pilar.nilaiMaksimal > 0
                 ? pilar.nilaiMaksimal
@@ -181,19 +185,17 @@ export async function getLeaderboardPilarAction(periodeId?: string): Promise<{
       error
     );
 
-    // Tetap kembalikan mock data dengan status success agar UI tidak blank
-    const rankedItems = calculateLeaderboardRanks(MOCK_PILAR_LEADERBOARD_RAW);
-    const summary = buildLeaderboardSummary(
-      rankedItems,
+    const emptySummary = buildLeaderboardSummary(
+      [],
       periodeId || 'default-periode-2026',
-      'Evaluasi PMPRB 2026 (Mode Offline)',
+      'Evaluasi PMPRB 2026',
       2026
     );
 
     return {
-      success: true,
-      data: summary,
-      error: error?.message || 'Memuat data dengan mode offline'
+      success: false,
+      data: emptySummary,
+      error: error?.message || 'Gagal mengambil data leaderboard'
     };
   }
 }

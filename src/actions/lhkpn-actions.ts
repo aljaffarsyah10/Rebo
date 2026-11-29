@@ -2,6 +2,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { createClient } from '@/lib/supabase/server';
 import { requireAuthUser, requireRole } from '@/lib/auth/server-guard';
 import {
   sendWhatsAppMessage,
@@ -11,20 +12,70 @@ import {
   LHKPNReport,
   LHKPNSummary,
   SubmitBuktiLaporInput,
+  TipeLaporanHarta,
+  StatusKepatuhanLHKPN,
   DEFAULT_MOCK_LHKPN_REPORTS,
   calculateLHKPNSummary,
   calculateDaysUntilDeadline,
   formatLHKPNReminderWAMessage
 } from '@/lib/compliance/lhkpn-types';
 
-// ==============================================================================
-// IN-MEMORY PERSISTENCE STORE
-// Mempertahankan status pelaporan & reminder secara real-time pada sesi server
-// ==============================================================================
-const globalLHKPNStore: LHKPNReport[] = [...DEFAULT_MOCK_LHKPN_REPORTS];
+function mapRowToLHKPNReport(row: Record<string, any>): LHKPNReport {
+  return {
+    id: String(row.id),
+    user_id: String(row.user_id),
+    nama_pegawai: String(row.nama_pegawai),
+    nip: String(row.nip),
+    jabatan: String(row.jabatan),
+    tipe_laporan: row.tipe_laporan as TipeLaporanHarta,
+    tahun_pelaporan: Number(row.tahun_pelaporan) || 2026,
+    status: row.status as StatusKepatuhanLHKPN,
+    tanggal_lapor: row.tanggal_lapor ? String(row.tanggal_lapor) : undefined,
+    nomor_tanda_terima: row.nomor_tanda_terima
+      ? String(row.nomor_tanda_terima)
+      : undefined,
+    bukti_tanda_terima_url: row.bukti_tanda_terima_url
+      ? String(row.bukti_tanda_terima_url)
+      : undefined,
+    no_whatsapp: String(row.no_whatsapp || ''),
+    reminder_count: Number(row.reminder_count) || 0,
+    last_reminder_sent_at: row.last_reminder_sent_at
+      ? String(row.last_reminder_sent_at)
+      : undefined,
+    catatan_verifikasi: row.catatan_verifikasi
+      ? String(row.catatan_verifikasi)
+      : undefined,
+    verified_at: row.verified_at ? String(row.verified_at) : undefined,
+    verified_by: row.verified_by ? String(row.verified_by) : undefined
+  };
+}
 
-function getStore(): LHKPNReport[] {
-  return globalLHKPNStore;
+async function fetchOrSeedLHKPN(): Promise<LHKPNReport[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('rebo_lhkpn_records')
+    .select('*')
+    .order('id', { ascending: true });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (!data || data.length === 0) {
+    const { data: seeded, error: seedError } = await supabase
+      .from('rebo_lhkpn_records')
+      .upsert(DEFAULT_MOCK_LHKPN_REPORTS, { onConflict: 'id' })
+      .select('*')
+      .order('id', { ascending: true });
+
+    if (seedError) {
+      throw new Error(seedError.message);
+    }
+
+    return (seeded || []).map(mapRowToLHKPNReport);
+  }
+
+  return data.map(mapRowToLHKPNReport);
 }
 
 /**
@@ -39,7 +90,7 @@ export async function getLHKPNComplianceListAction(
   error?: string;
 }> {
   try {
-    const store = getStore();
+    const store = await fetchOrSeedLHKPN();
     const filtered = store.filter((r) => r.tahun_pelaporan === tahun);
     const summary = calculateLHKPNSummary(filtered, tahun);
 
@@ -92,47 +143,55 @@ export async function submitBuktiLaporAction(
       };
     }
 
-    const store = getStore();
-    let targetIndex = -1;
+    const store = await fetchOrSeedLHKPN();
+    let existing: LHKPNReport | undefined;
 
     if (data.id) {
-      targetIndex = store.findIndex((r) => r.id === data.id);
+      existing = store.find((r) => r.id === data.id);
     } else if (data.nip) {
-      targetIndex = store.findIndex((r) => r.nip === data.nip);
+      existing = store.find((r) => r.nip === data.nip);
     } else if (data.nama_pegawai) {
-      targetIndex = store.findIndex(
+      existing = store.find(
         (r) => r.nama_pegawai.toLowerCase() === data.nama_pegawai?.toLowerCase()
       );
     }
 
-    if (targetIndex === -1) {
+    if (!existing) {
       return {
         success: false,
         error: 'Pegawai tidak ditemukan dalam daftar wajib lapor BPS Sitaro.'
       };
     }
 
-    const existing = store[targetIndex];
-    const updated: LHKPNReport = {
-      ...existing,
-      status: 'PROSES_VERIFIKASI',
-      tanggal_lapor: data.tanggal_lapor,
-      nomor_tanda_terima: data.nomor_tanda_terima.trim(),
-      bukti_tanda_terima_url:
-        data.bukti_tanda_terima_url?.trim() || existing.bukti_tanda_terima_url,
-      catatan_verifikasi:
-        data.catatan_tambahan?.trim() ||
-        'Bukti baru saja diunggah pegawai. Menunggu verifikasi Subbagian Umum / Tim Kepatuhan.',
-      tipe_laporan: data.tipe_laporan || existing.tipe_laporan
-    };
+    const supabase = await createClient();
+    const { data: updated, error: updateError } = await supabase
+      .from('rebo_lhkpn_records')
+      .update({
+        status: 'PROSES_VERIFIKASI',
+        tanggal_lapor: data.tanggal_lapor,
+        nomor_tanda_terima: data.nomor_tanda_terima.trim(),
+        bukti_tanda_terima_url:
+          data.bukti_tanda_terima_url?.trim() ||
+          existing.bukti_tanda_terima_url ||
+          null,
+        catatan_verifikasi:
+          data.catatan_tambahan?.trim() ||
+          'Bukti baru saja diunggah pegawai. Menunggu verifikasi Subbagian Umum / Tim Kepatuhan.',
+        tipe_laporan: data.tipe_laporan || existing.tipe_laporan
+      })
+      .eq('id', existing.id)
+      .select('*')
+      .single();
 
-    store[targetIndex] = updated;
+    if (updateError) {
+      return { success: false, error: updateError.message };
+    }
 
     revalidatePath('/rebo/compliance/lhkpn');
 
     return {
       success: true,
-      data: updated
+      data: mapRowToLHKPNReport(updated)
     };
   } catch (err: any) {
     console.error('[LHKPN] Gagal submit bukti lapor:', err);
@@ -164,37 +223,50 @@ export async function verifyBuktiLaporAction(
       };
     }
 
-    const store = getStore();
-    const targetIndex = store.findIndex((r) => r.id === id);
+    const supabase = await createClient();
+    const { data: existingRow, error: findError } = await supabase
+      .from('rebo_lhkpn_records')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
 
-    if (targetIndex === -1) {
+    if (findError) {
+      return { success: false, error: findError.message };
+    }
+    if (!existingRow) {
       return { success: false, error: 'Data laporan tidak ditemukan.' };
     }
 
-    const existing = store[targetIndex];
+    const existing = mapRowToLHKPNReport(existingRow);
     const nowIso = new Date().toISOString();
 
-    const updated: LHKPNReport = {
-      ...existing,
-      status: isApproved ? 'SUDAH_LAPOR' : 'BELUM_LAPOR',
-      catatan_verifikasi:
-        catatan?.trim() ||
-        (isApproved
-          ? 'Bukti tanda terima telah diverifikasi absah & sesuai ketentuan.'
-          : 'Bukti tanda terima ditolak. Mohon unggah ulang bukti yang valid.'),
-      verified_at: isApproved ? nowIso : undefined,
-      verified_by: isApproved
-        ? 'Kasubbag Umum & Tim Kepatuhan'
-        : existing.verified_by
-    };
+    const { data: updated, error: updateError } = await supabase
+      .from('rebo_lhkpn_records')
+      .update({
+        status: isApproved ? 'SUDAH_LAPOR' : 'BELUM_LAPOR',
+        catatan_verifikasi:
+          catatan?.trim() ||
+          (isApproved
+            ? 'Bukti tanda terima telah diverifikasi absah & sesuai ketentuan.'
+            : 'Bukti tanda terima ditolak. Mohon unggah ulang bukti yang valid.'),
+        verified_at: isApproved ? nowIso : null,
+        verified_by: isApproved
+          ? 'Kasubbag Umum & Tim Kepatuhan'
+          : existing.verified_by || null
+      })
+      .eq('id', id)
+      .select('*')
+      .single();
 
-    store[targetIndex] = updated;
+    if (updateError) {
+      return { success: false, error: updateError.message };
+    }
 
     revalidatePath('/rebo/compliance/lhkpn');
 
     return {
       success: true,
-      data: updated
+      data: mapRowToLHKPNReport(updated)
     };
   } catch (err: any) {
     console.error('[LHKPN] Gagal verifikasi laporan:', err);
@@ -225,30 +297,44 @@ export async function sendLHKPNWAReminderAction(reportId: string): Promise<{
       };
     }
 
-    const store = getStore();
-    const targetIndex = store.findIndex((r) => r.id === reportId);
+    const supabase = await createClient();
+    const { data: existingRow, error: findError } = await supabase
+      .from('rebo_lhkpn_records')
+      .select('*')
+      .eq('id', reportId)
+      .maybeSingle();
 
-    if (targetIndex === -1) {
+    if (findError) {
+      return { success: false, error: findError.message };
+    }
+    if (!existingRow) {
       return { success: false, error: 'Pegawai tidak ditemukan.' };
     }
 
-    const report = store[targetIndex];
+    const report = mapRowToLHKPNReport(existingRow);
     const daysUntilDeadline = calculateDaysUntilDeadline(
       report.tahun_pelaporan
     );
     const message = formatLHKPNReminderWAMessage(report, daysUntilDeadline);
     const deepLink = createWhatsAppDeepLink(report.no_whatsapp, message);
 
-    // Kirim via gateway / webhook otomatis
     const sendResult = await sendWhatsAppMessage({
       phone: report.no_whatsapp,
       message
     });
 
-    // Update status reminder count di memory
-    report.reminder_count = (report.reminder_count || 0) + 1;
-    report.last_reminder_sent_at = new Date().toISOString();
-    store[targetIndex] = report;
+    const newReminderCount = (report.reminder_count || 0) + 1;
+    const { error: updateError } = await supabase
+      .from('rebo_lhkpn_records')
+      .update({
+        reminder_count: newReminderCount,
+        last_reminder_sent_at: new Date().toISOString()
+      })
+      .eq('id', reportId);
+
+    if (updateError) {
+      return { success: false, error: updateError.message };
+    }
 
     revalidatePath('/rebo/compliance/lhkpn');
 
@@ -258,7 +344,7 @@ export async function sendLHKPNWAReminderAction(reportId: string): Promise<{
         ? `Pengingat WhatsApp berhasil dikirim ke ${report.nama_pegawai} (${report.no_whatsapp}).`
         : `Pengingat disiapkan. Gunakan tautan deep link WhatsApp jika gateway tidak aktif.`,
       deepLink,
-      reminderCount: report.reminder_count
+      reminderCount: newReminderCount
     };
   } catch (err: any) {
     console.error('[LHKPN] Gagal mengirim pengingat WhatsApp:', err);
@@ -295,7 +381,7 @@ export async function broadcastLHKPNRemindersAction(
       };
     }
 
-    const store = getStore();
+    const store = await fetchOrSeedLHKPN();
     const pendingReports = store.filter(
       (r) => r.tahun_pelaporan === tahun && r.status !== 'SUDAH_LAPOR'
     );
@@ -310,6 +396,7 @@ export async function broadcastLHKPNRemindersAction(
       };
     }
 
+    const supabase = await createClient();
     const daysUntilDeadline = calculateDaysUntilDeadline(tahun);
     const sentNames: string[] = [];
     let sentCount = 0;
@@ -322,8 +409,20 @@ export async function broadcastLHKPNRemindersAction(
         message
       });
 
-      report.reminder_count = (report.reminder_count || 0) + 1;
-      report.last_reminder_sent_at = new Date().toISOString();
+      const { error: updateError } = await supabase
+        .from('rebo_lhkpn_records')
+        .update({
+          reminder_count: (report.reminder_count || 0) + 1,
+          last_reminder_sent_at: new Date().toISOString()
+        })
+        .eq('id', report.id);
+
+      if (updateError) {
+        console.error(
+          `[LHKPN] Gagal update reminder_count untuk ${report.id}:`,
+          updateError
+        );
+      }
 
       if (res.success) {
         sentCount++;

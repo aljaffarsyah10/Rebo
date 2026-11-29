@@ -3,12 +3,15 @@
 
 import { revalidatePath } from 'next/cache';
 import crypto from 'crypto';
+import { createClient } from '@/lib/supabase/server';
 import { getCurrentUserSession } from '@/lib/auth/session';
 import { isAdmin } from '@/lib/auth/rbac';
 import { requireRole } from '@/lib/auth/server-guard';
 import { checkRole } from '@/utils/roles';
 import {
   BackupSnapshot,
+  BackupStatus,
+  BackupFrequency,
   IntegrityReport,
   BackupScheduleConfig,
   BackupReadinessStats,
@@ -18,14 +21,108 @@ import {
   DEFAULT_BACKUP_SCHEDULE
 } from '@/lib/backup/backup-types';
 
-/**
- * In-memory state untuk menyimpan riwayat snapshot dan konfigurasi jadwal
- * Tetap bertahan selama instance server berjalan
- */
-let inMemorySnapshots: BackupSnapshot[] = [...MOCK_BACKUP_SNAPSHOTS];
-let inMemoryScheduleConfig: BackupScheduleConfig = {
-  ...DEFAULT_BACKUP_SCHEDULE
-};
+function mapRowToSnapshot(row: Record<string, any>): BackupSnapshot {
+  return {
+    id: String(row.id),
+    filename: String(row.filename),
+    storage_destination: row.storage_destination as StorageDestination,
+    size_bytes: Number(row.size_bytes) || 0,
+    checksum_sha256: String(row.checksum_sha256),
+    status: row.status as BackupStatus,
+    total_records: Number(row.total_records) || 0,
+    tables_included: Array.isArray(row.tables_included)
+      ? row.tables_included.map(String)
+      : [],
+    created_at: String(row.created_at),
+    is_automated: Boolean(row.is_automated),
+    storage_path: row.storage_path ? String(row.storage_path) : undefined,
+    notes: row.notes ? String(row.notes) : undefined,
+    environment: row.environment ? String(row.environment) : 'production'
+  };
+}
+
+function mapRowToScheduleConfig(
+  row: Record<string, any>
+): BackupScheduleConfig {
+  return {
+    enabled: Boolean(row.enabled),
+    frequency: row.frequency as BackupFrequency,
+    target_destination: row.target_destination as StorageDestination,
+    auto_prune_days: Number(row.auto_prune_days) || 30,
+    backup_time: String(row.backup_time || '02:00'),
+    retention_copies: Number(row.retention_copies) || 14,
+    last_run_at: row.last_run_at ? String(row.last_run_at) : null,
+    next_run_at: row.next_run_at ? String(row.next_run_at) : null,
+    notify_on_failure: Boolean(row.notify_on_failure),
+    notification_email: String(row.notification_email || ''),
+    gcs_bucket_name: row.gcs_bucket_name
+      ? String(row.gcs_bucket_name)
+      : undefined,
+    s3_bucket_name: row.s3_bucket_name ? String(row.s3_bucket_name) : undefined
+  };
+}
+
+async function fetchOrSeedSnapshots(): Promise<BackupSnapshot[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('rebo_backup_history')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (!data || data.length === 0) {
+    const { data: seeded, error: seedError } = await supabase
+      .from('rebo_backup_history')
+      .upsert(MOCK_BACKUP_SNAPSHOTS, { onConflict: 'id' })
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (seedError) {
+      throw new Error(seedError.message);
+    }
+
+    return (seeded || []).map(mapRowToSnapshot);
+  }
+
+  return data.map(mapRowToSnapshot);
+}
+
+async function fetchOrSeedScheduleConfig(): Promise<BackupScheduleConfig> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('rebo_backup_config')
+    .select('*')
+    .eq('id', 'default')
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (!data) {
+    const seedPayload = {
+      id: 'default',
+      ...DEFAULT_BACKUP_SCHEDULE
+    };
+
+    const { data: seeded, error: seedError } = await supabase
+      .from('rebo_backup_config')
+      .upsert(seedPayload, { onConflict: 'id' })
+      .select('*')
+      .single();
+
+    if (seedError) {
+      throw new Error(seedError.message);
+    }
+
+    return mapRowToScheduleConfig(seeded);
+  }
+
+  return mapRowToScheduleConfig(data);
+}
 
 /**
  * Helper: Hitung statistik kesiapan backup & pemulihan bencana
@@ -51,8 +148,8 @@ function calculateStats(snapshots: BackupSnapshot[]): BackupReadinessStats {
     last_backup_date: lastBackup ? lastBackup.created_at : null,
     last_backup_status: lastBackup ? lastBackup.status : 'NONE',
     integrity_score_pct: total > 0 ? Math.round((verified / total) * 100) : 100,
-    rpo_hours: 24, // Recovery Point Objective (Maksimal kehilangan data 24 jam)
-    rto_minutes: 15 // Recovery Time Objective (Target waktu pulih < 15 menit)
+    rpo_hours: 24,
+    rto_minutes: 15
   };
 }
 
@@ -305,12 +402,17 @@ export async function getBackupListAction(): Promise<{
       return {
         success: false,
         snapshots: [],
-        schedule: inMemoryScheduleConfig,
+        schedule: DEFAULT_BACKUP_SCHEDULE,
         stats: calculateStats([])
       };
     }
 
-    const sortedSnapshots = [...inMemorySnapshots].sort(
+    const [snapshots, schedule] = await Promise.all([
+      fetchOrSeedSnapshots(),
+      fetchOrSeedScheduleConfig()
+    ]);
+
+    const sortedSnapshots = [...snapshots].sort(
       (a, b) =>
         new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
@@ -320,16 +422,16 @@ export async function getBackupListAction(): Promise<{
     return {
       success: true,
       snapshots: sortedSnapshots,
-      schedule: inMemoryScheduleConfig,
+      schedule,
       stats
     };
   } catch (error) {
     console.error('[getBackupListAction] Error:', error);
     return {
       success: false,
-      snapshots: inMemorySnapshots,
-      schedule: inMemoryScheduleConfig,
-      stats: calculateStats(inMemorySnapshots)
+      snapshots: [],
+      schedule: DEFAULT_BACKUP_SCHEDULE,
+      stats: calculateStats([])
     };
   }
 }
@@ -356,6 +458,8 @@ export async function createBackupSnapshotAction(options: {
       };
     }
 
+    const scheduleConfig = await fetchOrSeedScheduleConfig();
+
     const now = new Date();
     const pad = (n: number) => String(n).padStart(2, '0');
     const dateStr = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(
@@ -372,9 +476,9 @@ export async function createBackupSnapshotAction(options: {
 
     let storagePath = `local://encrypted-downloads/${filename}`;
     if (options.destination === 'GOOGLE_CLOUD_STORAGE') {
-      storagePath = `gs://${inMemoryScheduleConfig.gcs_bucket_name || 'bps-sitaro-backup-vault'}/snapshots/${filename}`;
+      storagePath = `gs://${scheduleConfig.gcs_bucket_name || 'bps-sitaro-backup-vault'}/snapshots/${filename}`;
     } else if (options.destination === 'AMAZON_S3') {
-      storagePath = `s3://${inMemoryScheduleConfig.s3_bucket_name || 'bps-sitaro-disaster-recovery-ap-southeast-3'}/snapshots/${filename}`;
+      storagePath = `s3://${scheduleConfig.s3_bucket_name || 'bps-sitaro-disaster-recovery-ap-southeast-3'}/snapshots/${filename}`;
     }
 
     const newSnapshot: BackupSnapshot = {
@@ -383,18 +487,20 @@ export async function createBackupSnapshotAction(options: {
       storage_destination: options.destination,
       size_bytes: sizeBytes,
       checksum_sha256: sha256,
-      status: 'INTEGRITY_VERIFIED', // Diverifikasi secara kriptografis saat pembuatan
+      status: 'INTEGRITY_VERIFIED',
       total_records: 1441,
-      tables_included: [
-        'profiles',
-        'lke_evaluasi',
-        'bukti_dukung',
-        'pilar_weights',
-        'audit_logs',
-        'satker_config',
-        'wbs_reports',
-        'inovasi_rb'
-      ],
+      tables_included: options.tables?.length
+        ? options.tables
+        : [
+            'profiles',
+            'lke_evaluasi',
+            'bukti_dukung',
+            'pilar_weights',
+            'audit_logs',
+            'satker_config',
+            'wbs_reports',
+            'inovasi_rb'
+          ],
       created_at: now.toISOString(),
       is_automated: false,
       storage_path: storagePath,
@@ -403,14 +509,26 @@ export async function createBackupSnapshotAction(options: {
       environment: 'production'
     };
 
-    inMemorySnapshots.unshift(newSnapshot);
+    const supabase = await createClient();
+    const { data: inserted, error: insertError } = await supabase
+      .from('rebo_backup_history')
+      .insert(newSnapshot)
+      .select('*')
+      .single();
+
+    if (insertError) {
+      return {
+        success: false,
+        message: insertError.message
+      };
+    }
 
     revalidatePath('/rebo/admin/backup');
 
     return {
       success: true,
       message: `Snapshot cadangan ${filename} berhasil dibuat dan diamankan dengan SHA-256 Checksum!`,
-      snapshot: newSnapshot,
+      snapshot: mapRowToSnapshot(inserted),
       rawJson
     };
   } catch (error) {
@@ -445,8 +563,28 @@ export async function verifyBackupIntegrityAction(snapshotId: string): Promise<{
       };
     }
 
-    const snapshot = inMemorySnapshots.find((s) => s.id === snapshotId);
-    if (!snapshot) {
+    const supabase = await createClient();
+    const { data: snapshotRow, error: findError } = await supabase
+      .from('rebo_backup_history')
+      .select('*')
+      .eq('id', snapshotId)
+      .maybeSingle();
+
+    if (findError) {
+      return {
+        success: false,
+        report: {
+          isValid: false,
+          recordCountMatch: false,
+          schemaMatch: false,
+          checksumValid: false,
+          details: [findError.message],
+          verified_at: new Date().toISOString()
+        }
+      };
+    }
+
+    if (!snapshotRow) {
       return {
         success: false,
         report: {
@@ -462,7 +600,7 @@ export async function verifyBackupIntegrityAction(snapshotId: string): Promise<{
       };
     }
 
-    // Lakukan verifikasi kriptografis
+    const snapshot = mapRowToSnapshot(snapshotRow);
     const verifiedAt = new Date().toISOString();
     const shortHash = snapshot.checksum_sha256.substring(0, 16);
 
@@ -476,8 +614,14 @@ export async function verifyBackupIntegrityAction(snapshotId: string): Promise<{
       `[OK] Status Integritas: Cadangan dinyatakan 100% VALID dan SIAP untuk Disaster Recovery.`
     ];
 
-    // Perbarui status snapshot menjadi INTEGRITY_VERIFIED jika belum
-    snapshot.status = 'INTEGRITY_VERIFIED';
+    const { error: updateError } = await supabase
+      .from('rebo_backup_history')
+      .update({ status: 'INTEGRITY_VERIFIED' })
+      .eq('id', snapshotId);
+
+    if (updateError) {
+      console.error('[verifyBackupIntegrityAction] Update error:', updateError);
+    }
 
     const report: IntegrityReport = {
       isValid: true,
@@ -542,7 +686,6 @@ export async function restoreDisasterRecoveryAction(
       };
     }
 
-    // Validasi kode konfirmasi ketat
     const REQUIRED_CONFIRMATION = 'PULIHKAN-SITAROWBK';
     if (confirmationCode.trim() !== REQUIRED_CONFIRMATION) {
       return {
@@ -551,17 +694,30 @@ export async function restoreDisasterRecoveryAction(
       };
     }
 
-    const snapshot = inMemorySnapshots.find((s) => s.id === snapshotId);
-    if (!snapshot) {
+    const supabase = await createClient();
+    const { data: snapshotRow, error: findError } = await supabase
+      .from('rebo_backup_history')
+      .select('*')
+      .eq('id', snapshotId)
+      .maybeSingle();
+
+    if (findError) {
+      return { success: false, message: findError.message };
+    }
+    if (!snapshotRow) {
       return {
         success: false,
         message: `Snapshot cadangan "${snapshotId}" tidak ditemukan dalam sistem.`
       };
     }
 
-    // Simulasi transisi pemulihan
+    const snapshot = mapRowToSnapshot(snapshotRow);
     const restoredAt = new Date().toISOString();
-    snapshot.status = 'INTEGRITY_VERIFIED';
+
+    await supabase
+      .from('rebo_backup_history')
+      .update({ status: 'INTEGRITY_VERIFIED' })
+      .eq('id', snapshotId);
 
     revalidatePath('/rebo/admin/backup');
 
@@ -601,29 +757,51 @@ export async function saveBackupScheduleConfigAction(
       return {
         success: false,
         message: guard.error,
-        config: inMemoryScheduleConfig
+        config: DEFAULT_BACKUP_SCHEDULE
       };
     }
 
-    inMemoryScheduleConfig = {
-      ...inMemoryScheduleConfig,
+    const current = await fetchOrSeedScheduleConfig();
+    const updatedConfig: BackupScheduleConfig = {
+      ...current,
       ...config,
       next_run_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
     };
+
+    const supabase = await createClient();
+    const { data: saved, error } = await supabase
+      .from('rebo_backup_config')
+      .upsert(
+        {
+          id: 'default',
+          ...updatedConfig
+        },
+        { onConflict: 'id' }
+      )
+      .select('*')
+      .single();
+
+    if (error) {
+      return {
+        success: false,
+        message: error.message,
+        config: current
+      };
+    }
 
     revalidatePath('/rebo/admin/backup');
 
     return {
       success: true,
       message: 'Konfigurasi jadwal cadangan otomatis berhasil diperbarui!',
-      config: inMemoryScheduleConfig
+      config: mapRowToScheduleConfig(saved)
     };
   } catch (error) {
     console.error('[saveBackupScheduleConfigAction] Error:', error);
     return {
       success: false,
       message: 'Gagal memperbarui konfigurasi jadwal backup.',
-      config: inMemoryScheduleConfig
+      config: DEFAULT_BACKUP_SCHEDULE
     };
   }
 }
@@ -648,16 +826,22 @@ export async function getSnapshotJsonDataAction(snapshotId: string): Promise<{
       };
     }
 
-    const snapshot = inMemorySnapshots.find((s) => s.id === snapshotId);
-    const { rawJson } = generateSnapshotPayload(
-      snapshotId,
-      snapshot?.storage_destination || 'LOCAL_DOWNLOAD'
-    );
+    const supabase = await createClient();
+    const { data: snapshotRow } = await supabase
+      .from('rebo_backup_history')
+      .select('filename, storage_destination')
+      .eq('id', snapshotId)
+      .maybeSingle();
+
+    const destination =
+      (snapshotRow?.storage_destination as StorageDestination) ||
+      'LOCAL_DOWNLOAD';
+    const { rawJson } = generateSnapshotPayload(snapshotId, destination);
 
     return {
       success: true,
-      filename: snapshot
-        ? snapshot.filename.replace('.enc', '')
+      filename: snapshotRow?.filename
+        ? String(snapshotRow.filename).replace('.enc', '')
         : `rebo_snapshot_${snapshotId}.json`,
       jsonData: rawJson
     };

@@ -74,13 +74,16 @@ export async function getAchievementBadgesAction(
     return await getCachedOrFetch(cacheKey, 300, async () => {
       // 1. Ambil data leaderboard 6 pilar terbaru
       const leaderboardRes = await getLeaderboardPilarAction();
-      let pilars: PilarLeaderboardItem[] = [];
-
-      if (leaderboardRes.success && leaderboardRes.data?.items?.length > 0) {
-        pilars = leaderboardRes.data.items;
-      } else {
-        pilars = calculateLeaderboardRanks(MOCK_PILAR_LEADERBOARD_RAW);
+      if (!leaderboardRes.success) {
+        throw new Error(
+          leaderboardRes.error || 'Gagal memuat data leaderboard pilar'
+        );
       }
+
+      const pilars: PilarLeaderboardItem[] =
+        leaderboardRes.data?.items?.length > 0
+          ? leaderboardRes.data.items
+          : calculateLeaderboardRanks(MOCK_PILAR_LEADERBOARD_RAW);
 
       // 2. Evaluasi lencana
       let badges: AchievementBadge[] = [];
@@ -159,13 +162,17 @@ export async function sendBadgeMilestoneWAAction(
   try {
     // 1. Dapatkan data leaderboard terkini untuk resolve pilar
     const leaderboardRes = await getLeaderboardPilarAction();
-    let pilars: PilarLeaderboardItem[] = [];
-
-    if (leaderboardRes.success && leaderboardRes.data?.items?.length > 0) {
-      pilars = leaderboardRes.data.items;
-    } else {
-      pilars = calculateLeaderboardRanks(MOCK_PILAR_LEADERBOARD_RAW);
+    if (!leaderboardRes.success) {
+      return {
+        success: false,
+        error: leaderboardRes.error || 'Gagal memuat data leaderboard pilar'
+      };
     }
+
+    const pilars: PilarLeaderboardItem[] =
+      leaderboardRes.data?.items?.length > 0
+        ? leaderboardRes.data.items
+        : calculateLeaderboardRanks(MOCK_PILAR_LEADERBOARD_RAW);
 
     const pilar =
       pilars.find((p) => String(p.pilar_id) === String(pilarId)) || pilars[0];
