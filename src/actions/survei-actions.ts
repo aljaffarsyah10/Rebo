@@ -3,6 +3,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { requireRole } from '@/lib/auth/server-guard';
 import type { HasilSurveiPelayanan, SurveiSummaryData } from '@/types/rebo';
 import {
   konversiKeSkala100,
@@ -94,6 +95,14 @@ export async function saveSurveiAction(
   error?: string;
 }> {
   try {
+    const guard = await requireRole(['admin', 'tpi']);
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     const id = input.id || `survei-sitaro-${Date.now()}`;
     const nilai_ikm = Number(input.nilai_ikm) || 3.8;
     const nilai_ipak = Number(input.nilai_ipak) || 3.9;

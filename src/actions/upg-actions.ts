@@ -2,6 +2,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { requireAuthUser, requireRole } from '@/lib/auth/server-guard';
 import {
   LaporanGratifikasi,
   UPGSummary,
@@ -106,6 +107,14 @@ export async function submitLaporanGratifikasiAction(
   error?: string;
 }> {
   try {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     const year = new Date().getFullYear();
     const count = globalLaporanList.length + 1;
     const seq = String(count).padStart(3, '0');
@@ -157,6 +166,14 @@ export async function verifyLaporanGratifikasiAction(
   error?: string;
 }> {
   try {
+    const guard = await requireRole(['admin', 'tpi']);
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     const index = globalLaporanList.findIndex((item) => item.id === id);
     if (index === -1) {
       return {

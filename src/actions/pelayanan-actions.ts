@@ -2,6 +2,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { requireRole } from '@/lib/auth/server-guard';
 import { createClient } from '@/lib/supabase/server';
 import {
   StandarPelayananItem,
@@ -87,6 +88,14 @@ export async function saveStandarPelayananAction(
   error?: string;
 }> {
   try {
+    const guard = await requireRole(['admin', 'tpi']);
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     const index = globalStandarPelayananList.findIndex((i) => i.id === item.id);
 
     if (index >= 0) {
@@ -138,6 +147,14 @@ export async function updateMaklumatPelayananAction(
   error?: string;
 }> {
   try {
+    const guard = await requireRole(['admin', 'tpi']);
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     globalMaklumatPelayanan = {
       ...globalMaklumatPelayanan,
       ...data
@@ -182,6 +199,16 @@ export async function resetStandarPelayananToDefaultAction(): Promise<{
   error?: string;
 }> {
   try {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
+      return {
+        success: false,
+        data: [...globalStandarPelayananList],
+        maklumat: { ...globalMaklumatPelayanan },
+        error: guard.error
+      };
+    }
+
     globalStandarPelayananList = [...DEFAULT_STANDAR_PELAYANAN_LIST];
     globalMaklumatPelayanan = { ...DEFAULT_MAKLUMAT_PELAYANAN };
 

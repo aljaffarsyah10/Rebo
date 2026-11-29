@@ -3,6 +3,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { requireAuthUser, requireRole } from '@/lib/auth/server-guard';
 import type {
   MatriksRisikoItem,
   MatriksRisikoSummary,
@@ -181,6 +182,14 @@ export async function saveMatriksRisikoAction(
   item: Partial<MatriksRisikoItem>
 ): Promise<{ success: boolean; data?: MatriksRisikoItem; error?: string }> {
   try {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     const isNew = !item.id;
     const now = new Date().toISOString();
 
@@ -245,6 +254,14 @@ export async function deleteMatriksRisikoAction(
   id: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
+    const guard = await requireRole(['admin', 'tpi']);
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     inMemoryMatriksRisikoList = inMemoryMatriksRisikoList.filter(
       (item) => item.id !== id
     );

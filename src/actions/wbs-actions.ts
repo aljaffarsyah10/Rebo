@@ -2,6 +2,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { requireRole } from '@/lib/auth/server-guard';
 import { createClient } from '@/lib/supabase/server';
 import {
   getPilarContact,
@@ -281,6 +282,14 @@ export async function getLaporanWBSListAction(
   error?: string;
 }> {
   try {
+    const guard = await requireRole(['admin', 'tpi']);
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     const store = getWBSStore();
     let result = [...store];
 
@@ -355,6 +364,14 @@ export async function updateStatusLaporanWBSAction(
   error?: string;
 }> {
   try {
+    const guard = await requireRole(['admin', 'tpi']);
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     const store = getWBSStore();
     const itemIndex = store.findIndex((i) => i.id === id);
 

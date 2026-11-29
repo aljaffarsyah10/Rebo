@@ -2,6 +2,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { requireAuthUser, requireRole } from '@/lib/auth/server-guard';
 import {
   sendWhatsAppMessage,
   createWhatsAppDeepLink
@@ -69,6 +70,14 @@ export async function submitBuktiLaporAction(
   error?: string;
 }> {
   try {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     if (!data.nomor_tanda_terima || data.nomor_tanda_terima.trim().length < 5) {
       return {
         success: false,
@@ -147,6 +156,14 @@ export async function verifyBuktiLaporAction(
   error?: string;
 }> {
   try {
+    const guard = await requireRole(['admin', 'tpi']);
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     const store = getStore();
     const targetIndex = store.findIndex((r) => r.id === id);
 
@@ -200,6 +217,14 @@ export async function sendLHKPNWAReminderAction(reportId: string): Promise<{
   error?: string;
 }> {
   try {
+    const guard = await requireRole(['admin', 'tpi']);
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     const store = getStore();
     const targetIndex = store.findIndex((r) => r.id === reportId);
 
@@ -258,6 +283,18 @@ export async function broadcastLHKPNRemindersAction(
   error?: string;
 }> {
   try {
+    const guard = await requireRole(['admin', 'tpi']);
+    if (!guard.ok) {
+      return {
+        success: false,
+        totalTarget: 0,
+        totalSent: 0,
+        totalFailed: 0,
+        recipients: [],
+        error: guard.error
+      };
+    }
+
     const store = getStore();
     const pendingReports = store.filter(
       (r) => r.tahun_pelaporan === tahun && r.status !== 'SUDAH_LAPOR'

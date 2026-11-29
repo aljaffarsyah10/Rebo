@@ -2,6 +2,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { requireRole } from '@/lib/auth/server-guard';
 import { createClient } from '@/lib/supabase/server';
 import {
   type PSTQRConfig,
@@ -60,6 +61,15 @@ export async function savePSTQRConfigAction(config: PSTQRConfig): Promise<{
   error?: string;
 }> {
   try {
+    const guard = await requireRole(['admin', 'tpi']);
+    if (!guard.ok) {
+      return {
+        success: false,
+        data: inMemoryPSTConfig,
+        error: guard.error
+      };
+    }
+
     const updatedConfig: PSTQRConfig = {
       ...config,
       updatedAt: new Date().toISOString()

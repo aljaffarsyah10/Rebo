@@ -2,6 +2,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { requireRole } from '@/lib/auth/server-guard';
 import {
   DisiplinASNSummary,
   CatatanDisiplinItem,
@@ -69,6 +70,14 @@ export async function saveDisiplinSummaryAction(
   error?: string;
 }> {
   try {
+    const guard = await requireRole(['admin', 'tpi']);
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     if (
       !data.nomor_surat_keterangan_nihil ||
       data.nomor_surat_keterangan_nihil.trim().length === 0
@@ -130,6 +139,14 @@ export async function addCatatanPembinaanAction(
   error?: string;
 }> {
   try {
+    const guard = await requireRole(['admin', 'tpi']);
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     if (!data.judul || data.judul.trim().length === 0) {
       return {
         success: false,

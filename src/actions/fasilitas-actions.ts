@@ -2,6 +2,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { requireAuthUser, requireRole } from '@/lib/auth/server-guard';
 import {
   FasilitasDifabelItem,
   FasilitasSummary,
@@ -104,6 +105,14 @@ export async function saveFasilitasDifabelAction(
   error?: string;
 }> {
   try {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     const isEdit = Boolean(input.id);
     let targetItem: FasilitasDifabelItem;
 
@@ -182,6 +191,14 @@ export async function toggleFasilitasStatusAction(
   error?: string;
 }> {
   try {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     const index = globalFasilitasItems.findIndex((item) => item.id === id);
     if (index === -1) {
       return { success: false, error: 'Fasilitas tidak ditemukan' };
@@ -219,6 +236,14 @@ export async function deleteFasilitasDifabelAction(id: string): Promise<{
   error?: string;
 }> {
   try {
+    const guard = await requireRole(['admin', 'tpi']);
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     const prevLen = globalFasilitasItems.length;
     globalFasilitasItems = globalFasilitasItems.filter(
       (item) => item.id !== id
@@ -251,7 +276,18 @@ export async function resetFasilitasToDefaultAction(): Promise<{
   success: boolean;
   data: FasilitasDifabelItem[];
   summary: FasilitasSummary;
+  error?: string;
 }> {
+  const guard = await requireRole(['admin']);
+  if (!guard.ok) {
+    return {
+      success: false,
+      data: [],
+      summary: calculateFasilitasSummary(globalFasilitasItems),
+      error: guard.error
+    };
+  }
+
   globalFasilitasItems = [...DEFAULT_MOCK_FASILITAS_DIFABEL];
   const summary = calculateFasilitasSummary(globalFasilitasItems);
   revalidatePath('/rebo/fasilitas-difabel');
