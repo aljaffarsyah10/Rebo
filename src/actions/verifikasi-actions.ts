@@ -40,14 +40,17 @@ const verifikasiSchema = z
     ]),
     nilai_verifikasi: z.coerce
       .number()
-      .min(0, 'Nilai verifikasi tidak boleh kurang dari 0.'),
+      .refine(
+        (val) => Number.isFinite(val) && val >= 0,
+        'Nilai verifikasi harus berupa angka valid dan tidak boleh kurang dari 0.'
+      ),
     catatan_koordinator: z.string().optional().nullable()
   })
   .refine(
     (data) => {
       // Aturan Bisnis Kritis: Jika status_kelengkapan === 3 (Perlu Revisi),
       // catatan_koordinator WAJIB diisi minimal 5 karakter tidak hanya spasi.
-      if (data.status_kelengkapan === 3) {
+      if (data.status_kelengkapan === STATUS_KELENGKAPAN.PERLU_REVISI) {
         return (
           typeof data.catatan_koordinator === 'string' &&
           data.catatan_koordinator.trim().length >= 5
@@ -57,7 +60,7 @@ const verifikasiSchema = z
     },
     {
       message:
-        'Catatan koordinator/revisi wajib diisi minimal 5 karakter jika status diubah menjadi Perlu Revisi.',
+        'Catatan revisi wajib diisi minimal 5 karakter saat status Perlu Revisi.',
       path: ['catatan_koordinator']
     }
   );

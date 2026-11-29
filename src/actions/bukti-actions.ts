@@ -182,6 +182,13 @@ export async function submitBuktiAction(
         .maybeSingle();
 
       if (katData && typeof katData.nilai === 'number') {
+        if (!Number.isFinite(katData.nilai) || katData.nilai < 0) {
+          return {
+            success: false,
+            error:
+              'Nilai mandiri tidak valid: harus berupa angka yang valid dan tidak boleh kurang dari 0.'
+          };
+        }
         nilaiMandiri = katData.nilai;
       }
     }
