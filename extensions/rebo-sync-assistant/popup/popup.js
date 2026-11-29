@@ -3,7 +3,8 @@
  * BPS Kabupaten Kepulauan Siau Tagulandang Biaro
  */
 
-const DEFAULT_SERVER_URL = 'http://localhost:3000';
+const DEFAULT_SERVER_URL = 'https://rebo.sitarokab.bps.go.id';
+const LOCAL_SERVER_URL = 'http://localhost:3000';
 
 // State aplikasi
 const state = {
@@ -67,6 +68,16 @@ function log(message, type = 'info') {
 // 2. Storage Helpers
 // ==============================================================================
 
+function updatePresetActiveState(url) {
+  const normalizedUrl = (url || '').trim().replace(/\/+$/, '');
+  elements.presetButtons.forEach((btn) => {
+    const presetUrl = (btn.getAttribute('data-url') || '')
+      .trim()
+      .replace(/\/+$/, '');
+    btn.classList.toggle('active', presetUrl === normalizedUrl);
+  });
+}
+
 async function loadSettings() {
   return new Promise((resolve) => {
     if (
@@ -77,6 +88,7 @@ async function loadSettings() {
       chrome.storage.local.get(['serverUrl', 'autoConfirm'], (res) => {
         state.serverUrl = res.serverUrl || DEFAULT_SERVER_URL;
         elements.serverUrlInput.value = state.serverUrl;
+        updatePresetActiveState(state.serverUrl);
         if (typeof res.autoConfirm === 'boolean') {
           elements.chkAutoConfirm.checked = res.autoConfirm;
         }
@@ -86,6 +98,7 @@ async function loadSettings() {
       state.serverUrl =
         localStorage.getItem('rebo_server_url') || DEFAULT_SERVER_URL;
       elements.serverUrlInput.value = state.serverUrl;
+      updatePresetActiveState(state.serverUrl);
       resolve();
     }
   });
@@ -95,6 +108,7 @@ async function saveSettings() {
   const url = elements.serverUrlInput.value.trim().replace(/\/+$/, '');
   const autoConfirm = elements.chkAutoConfirm.checked;
   state.serverUrl = url;
+  updatePresetActiveState(url);
 
   if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
     await chrome.storage.local.set({ serverUrl: url, autoConfirm });
@@ -440,15 +454,18 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Tombol Auto-Fill
   elements.btnAutofill.addEventListener('click', triggerAutoFill);
 
-  // Preset buttons
+  // Preset buttons (Produksi / Lokal quick switch)
   elements.presetButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const url = btn.getAttribute('data-url');
-      if (url) {
-        elements.serverUrlInput.value = url;
-        saveSettings();
-        pingServer(true);
-      }
+    btn.addEventListener('click', async () => {
+      const url =
+        btn.getAttribute('data-url') ||
+        (btn.textContent.trim() === 'Lokal'
+          ? LOCAL_SERVER_URL
+          : DEFAULT_SERVER_URL);
+      elements.serverUrlInput.value = url;
+      updatePresetActiveState(url);
+      await saveSettings();
+      pingServer(true);
     });
   });
 

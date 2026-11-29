@@ -243,6 +243,13 @@ input[type='text']:focus {
   border-color: #93c5fd;
 }
 
+.btn-preset.active {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary-hover);
+  font-weight: 600;
+}
+
 .status-message {
   font-size: 11px;
   margin-top: 6px;
