@@ -2,6 +2,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { requireAuthUser, requireRole } from '@/lib/auth/server-guard';
 import {
   ItemAnggaranZI,
   BudgetSummary,
@@ -118,6 +119,14 @@ export async function saveBudgetItemAction(
   error?: string;
 }> {
   try {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     const pagu = Math.max(0, Number(data.pagu_anggaran_rp) || 0);
     const realisasi = Math.max(0, Number(data.realisasi_anggaran_rp) || 0);
     const sisa = Math.max(0, pagu - realisasi);
@@ -209,6 +218,14 @@ export async function deleteBudgetItemAction(id: string): Promise<{
   error?: string;
 }> {
   try {
+    const guard = await requireRole(['admin', 'tpi']);
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     const index = globalBudgetItems.findIndex((i) => i.id === id);
     if (index === -1) {
       return { success: false, error: 'Data anggaran tidak ditemukan' };
@@ -236,6 +253,16 @@ export async function resetBudgetToDefaultAction(): Promise<{
   error?: string;
 }> {
   try {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
+      return {
+        success: false,
+        data: [],
+        summary: calculateBudgetSummary([]),
+        error: guard.error
+      };
+    }
+
     globalBudgetItems = [
       ...DEFAULT_MOCK_BUDGET_ITEMS.map((item) => ({ ...item }))
     ];

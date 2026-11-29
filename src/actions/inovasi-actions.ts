@@ -3,6 +3,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { requireAuthUser, requireRole } from '@/lib/auth/server-guard';
 import type { InovasiLayanan } from '@/types/rebo';
 
 // Data default inovasi unggulan BPS Kabupaten Kepulauan Siau Tagulandang Biaro
@@ -388,6 +389,14 @@ export async function saveInovasiAction(
   data: Partial<InovasiLayanan> & { id?: string }
 ): Promise<{ success: boolean; data?: InovasiLayanan; error?: string }> {
   try {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     const isNew = !data.id || data.id.trim() === '';
     const nowIso = new Date().toISOString();
     const id = isNew ? `inovasi-${Date.now()}` : data.id!;
@@ -452,6 +461,14 @@ export async function deleteInovasiAction(
   id: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
+    const guard = await requireRole(['admin', 'tpi']);
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     inMemoryInovasiList = inMemoryInovasiList.filter((i) => i.id !== id);
 
     try {

@@ -2,7 +2,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
-import { getCurrentUserSession } from '@/lib/auth/session';
+import { requireAuthUser } from '@/lib/auth/server-guard';
 import type {
   EncryptedDocumentRecord,
   DocShieldStats
@@ -264,7 +264,15 @@ export async function registerEncryptedDocumentAction(
   recordId?: string;
 }> {
   try {
-    const session = await getCurrentUserSession();
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
+      return {
+        success: false,
+        message: guard.error
+      };
+    }
+
+    const session = guard.session;
     const supabase = await createClient();
 
     const recordId =
@@ -342,6 +350,15 @@ export async function verifyDocumentIntegrityAction(
   document?: EncryptedDocumentRecord;
   message: string;
 }> {
+  const guard = await requireAuthUser();
+  if (!guard.ok) {
+    return {
+      success: false,
+      isRegistered: false,
+      message: guard.error
+    };
+  }
+
   const cleanHash = sha256ToCheck.trim().toLowerCase();
   const found = inMemoryEncryptedRecords.find(
     (item) => item.sha256.toLowerCase() === cleanHash

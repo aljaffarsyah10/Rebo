@@ -1,5 +1,6 @@
 'use server';
 
+import { requireAuthUser } from '@/lib/auth/server-guard';
 import {
   analyzeLKECatatan,
   buildLLMPrompt,
@@ -24,6 +25,14 @@ export async function checkLKECatatanCompletenessAction(
   request: LKEAnalysisRequest
 ): Promise<{ success: boolean; data?: LKEAnalysisResult; error?: string }> {
   try {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     if (!request || !request.pertanyaan) {
       return {
         success: false,
@@ -92,6 +101,14 @@ export async function generateSuggestedNarrationAction(
   request: LKEAnalysisRequest
 ): Promise<{ success: boolean; suggestion?: string; error?: string }> {
   try {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     const { pertanyaan, dokumenList = [] } = request;
     const currentYear = new Date().getFullYear();
 
@@ -126,6 +143,14 @@ export async function extractDocumentMetadataAction(
   error?: string;
 }> {
   try {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     if (
       !params ||
       (!params.nama_dokumen && !params.file_url && !params.teks_konten)
@@ -221,6 +246,14 @@ export async function getSmartSuggestionAction(params: {
   error?: string;
 }> {
   try {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     if (!params || !params.judul_pertanyaan) {
       return {
         success: false,
