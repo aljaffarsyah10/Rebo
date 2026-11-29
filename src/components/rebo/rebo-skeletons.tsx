@@ -324,3 +324,38 @@ export function ProfilePageSkeleton() {
     </div>
   );
 }
+
+/**
+ * Skeleton generik untuk halaman modul /rebo
+ */
+export function GenericReboPageSkeleton() {
+  return (
+    <div className='mx-auto max-w-7xl space-y-6 p-4 md:p-6'>
+      <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+        <div className='space-y-2'>
+          <Skeleton className='h-8 w-72 max-w-full' />
+          <Skeleton className='h-4 w-96 max-w-full' />
+        </div>
+        <Skeleton className='h-10 w-40 rounded-xl' />
+      </div>
+
+      <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Skeleton key={i} className='h-28 rounded-2xl' />
+        ))}
+      </div>
+
+      <div className='rounded-2xl border border-slate-200/80 bg-white/80 p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900/70'>
+        <div className='mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+          <Skeleton className='h-9 w-full rounded-lg sm:max-w-xs' />
+          <Skeleton className='h-9 w-32 rounded-lg' />
+        </div>
+        <div className='space-y-3'>
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className='h-14 w-full rounded-xl' />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
