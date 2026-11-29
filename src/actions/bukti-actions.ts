@@ -2,7 +2,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
-import { getCurrentUserSession } from '@/lib/auth/session';
+import { requireAuthUser } from '@/lib/auth/server-guard';
 import { canEditBukti } from '@/lib/auth/rbac';
 import { revalidatePath } from 'next/cache';
 import { invalidateReboScoreCaches } from '@/lib/redis/cache';
@@ -79,14 +79,14 @@ export async function submitBuktiAction(
 ): Promise<SubmitBuktiResult> {
   try {
     // 1. Validasi sesi pengguna
-    const session = await getCurrentUserSession();
-    if (!session.userId) {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Sesi berakhir atau pengguna belum login. Silakan masuk terlebih dahulu.'
+        error: guard.error
       };
     }
+    const { session } = guard;
 
     // 2. Validasi input via Zod
     const parseResult = submitBuktiSchema.safeParse(input);
@@ -566,10 +566,11 @@ export async function deleteDokumenBukti(dokumenId: string): Promise<{
       return { success: false, error: 'ID Dokumen tidak valid.' };
     }
 
-    const session = await getCurrentUserSession();
-    if (!session.userId) {
-      return { success: false, error: 'Silakan masuk terlebih dahulu.' };
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
+      return { success: false, error: guard.error };
     }
+    const { session } = guard;
 
     const supabase = await createClient();
 

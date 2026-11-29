@@ -4,8 +4,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@supabase/supabase-js';
-import { getCurrentUserSession } from '@/lib/auth/session';
-import { isAdmin } from '@/lib/auth/rbac';
+import { requireRole } from '@/lib/auth/server-guard';
 import {
   SatkerConfig,
   SatkerConfigBundle,
@@ -151,12 +150,11 @@ export async function updateSatkerConfigAction(
   error?: string;
 }> {
   try {
-    const session = await getCurrentUserSession();
-    if (session && !isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak. Hanya Administrator yang dapat mengubah profil instansi.'
+        error: guard.error
       };
     }
 
@@ -258,12 +256,11 @@ export async function switchOrReplicateSatkerAction(
   error?: string;
 }> {
   try {
-    const session = await getCurrentUserSession();
-    if (session && !isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak. Hanya Administrator yang dapat mereplikasi satker.'
+        error: guard.error
       };
     }
 
@@ -381,12 +378,11 @@ export async function importSatkerConfigBundleAction(
   error?: string;
 }> {
   try {
-    const session = await getCurrentUserSession();
-    if (session && !isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak. Hanya Administrator yang dapat mengimpor konfigurasi.'
+        error: guard.error
       };
     }
 

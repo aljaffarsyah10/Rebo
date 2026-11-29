@@ -2,8 +2,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
-import { getCurrentUserSession } from '@/lib/auth/session';
-import { isAdmin } from '@/lib/auth/rbac';
+import { requireAuthUser, requireRole } from '@/lib/auth/server-guard';
 import { revalidatePath } from 'next/cache';
 import {
   generateIndicatorPath,
@@ -28,16 +27,11 @@ import type { PeriodeEvaluasi } from '@/types/rebo';
  * Memastikan bahwa pemanggil aksi terautentikasi dan memiliki hak Super Admin.
  */
 async function assertAdminSession() {
-  const session = await getCurrentUserSession();
-  if (!session.userId) {
-    throw new Error('Not Authenticated: Silakan masuk terlebih dahulu.');
+  const guard = await requireRole(['admin']);
+  if (!guard.ok) {
+    throw new Error(guard.error);
   }
-  if (!isAdmin(session.role)) {
-    throw new Error(
-      'Not Authorized: Hanya Super Admin yang berwenang mengelola Google Drive generator.'
-    );
-  }
-  return session;
+  return guard.session;
 }
 
 // ==============================================================================
@@ -580,9 +574,9 @@ export async function checkGDriveHealthAction(url: string): Promise<{
   error?: string;
 }> {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId) {
-      throw new Error('Sesi masuk kedaluwarsa. Silakan masuk kembali.');
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
+      throw new Error(guard.error);
     }
 
     if (!url || typeof url !== 'string' || !url.trim()) {
@@ -628,9 +622,9 @@ export async function checkBatchGDriveHealthAction(urls: string[]): Promise<{
   error?: string;
 }> {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId) {
-      throw new Error('Sesi masuk kedaluwarsa. Silakan masuk kembali.');
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
+      throw new Error(guard.error);
     }
 
     if (!Array.isArray(urls) || urls.length === 0) {

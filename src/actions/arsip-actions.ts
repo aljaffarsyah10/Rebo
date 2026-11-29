@@ -2,8 +2,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
-import { getCurrentUserSession } from '@/lib/auth/session';
-import { isAdmin } from '@/lib/auth/rbac';
+import { requireRole } from '@/lib/auth/server-guard';
 import { revalidatePath } from 'next/cache';
 import type { ArsipDokumen, KategoriArsip } from '@/types/rebo';
 
@@ -223,22 +222,14 @@ export async function createArsipDokumen(input: CreateArsipInput): Promise<{
   error?: string;
 }> {
   try {
-    const session = await getCurrentUserSession();
-
-    if (!session.userId) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error: 'Sesi kedaluwarsa. Silakan masuk kembali.'
+        error: guard.error
       };
     }
-
-    if (!isAdmin(session.role)) {
-      return {
-        success: false,
-        error:
-          'Akses Ditolak: Hanya Super Admin yang berwenang menambahkan dokumen arsip resmi.'
-      };
-    }
+    const { session } = guard;
 
     if (!input.judul_dokumen || !input.judul_dokumen.trim()) {
       return { success: false, error: 'Judul dokumen wajib diisi.' };
@@ -310,20 +301,11 @@ export async function deleteArsipDokumen(id: string): Promise<{
   error?: string;
 }> {
   try {
-    const session = await getCurrentUserSession();
-
-    if (!session.userId) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error: 'Sesi kedaluwarsa. Silakan masuk kembali.'
-      };
-    }
-
-    if (!isAdmin(session.role)) {
-      return {
-        success: false,
-        error:
-          'Akses Ditolak: Hanya Super Admin yang berwenang menghapus dokumen arsip resmi.'
+        error: guard.error
       };
     }
 

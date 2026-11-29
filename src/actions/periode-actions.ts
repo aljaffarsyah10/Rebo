@@ -4,8 +4,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { getCurrentUserSession } from '@/lib/auth/session';
-import { isAdmin } from '@/lib/auth/rbac';
+import { requireAuthUser, requireRole } from '@/lib/auth/server-guard';
 import type { PeriodeEvaluasi } from '@/types/rebo';
 
 // ==============================================================================
@@ -142,6 +141,11 @@ export async function checkAndApplyAutoLockPeriods(): Promise<{
   lockedPeriodes: string[];
 }> {
   try {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
+      return { success: false, autoLockedCount: 0, lockedPeriodes: [] };
+    }
+
     const supabase = await createClient();
     const todayStr = new Date().toISOString().split('T')[0];
 
@@ -351,14 +355,14 @@ export async function createPeriode(
   rawInput: z.infer<typeof CreatePeriodeSchema>
 ) {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId || !isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak: Hanya Super Admin yang berwenang menambah Periode Evaluasi.'
+        error: guard.error
       };
     }
+    const { session } = guard;
 
     const validated = CreatePeriodeSchema.parse(rawInput);
     const supabase = await createClient();
@@ -478,14 +482,14 @@ export async function createPeriode(
  */
 export async function setActivePeriode(periodeId: string) {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId || !isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak: Hanya Super Admin yang berwenang mengganti periode aktif.'
+        error: guard.error
       };
     }
+    const { session } = guard;
 
     const supabase = await createClient();
 
@@ -546,14 +550,14 @@ export async function setActivePeriode(periodeId: string) {
  */
 export async function toggleLockPeriode(periodeId: string) {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId || !isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak: Hanya Super Admin yang berwenang mengunci/membuka kunci periode.'
+        error: guard.error
       };
     }
+    const { session } = guard;
 
     const supabase = await createClient();
 
@@ -629,14 +633,14 @@ export async function duplicatePeriodeStructure(
   rawInput: z.infer<typeof DuplicateStructureSchema>
 ) {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId || !isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak: Hanya Super Admin yang berwenang menduplikasi struktur periode.'
+        error: guard.error
       };
     }
+    const { session } = guard;
 
     const validated = DuplicateStructureSchema.parse(rawInput);
     const supabase = await createClient();
@@ -830,14 +834,14 @@ export async function setupNewPeriodWizardAction(
   rawInput: SetupPeriodWizardInput
 ) {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId || !isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak: Hanya Super Admin yang berwenang menjalankan Wizard Setup Periode.'
+        error: guard.error
       };
     }
+    const { session } = guard;
 
     const validated = SetupPeriodWizardSchema.parse(rawInput);
     const supabase = await createClient();
@@ -1018,14 +1022,14 @@ export async function setupNewPeriodWizardAction(
  */
 export async function updatePeriode(rawInput: UpdatePeriodeInput) {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId || !isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak: Hanya Super Admin yang berwenang mengubah Periode Evaluasi.'
+        error: guard.error
       };
     }
+    const { session } = guard;
 
     const validated = UpdatePeriodeSchema.parse(rawInput);
     const supabase = await createClient();
@@ -1120,14 +1124,14 @@ export async function updatePeriode(rawInput: UpdatePeriodeInput) {
  */
 export async function deletePeriode(periodeId: string) {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId || !isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak: Hanya Super Admin yang berwenang menghapus Periode Evaluasi.'
+        error: guard.error
       };
     }
+    const { session } = guard;
 
     const supabase = await createClient();
 

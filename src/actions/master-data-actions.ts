@@ -4,8 +4,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
-import { getCurrentUserSession } from '@/lib/auth/session';
-import { isAdmin } from '@/lib/auth/rbac';
+import { requireRole } from '@/lib/auth/server-guard';
 
 // ==============================================================================
 // Schemas Validasi Master Data Sesuai Struktur Database Supabase Asli
@@ -92,13 +91,14 @@ function revalidateMasterPaths() {
  */
 export async function createPilar(rawInput: PilarInput) {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId || !isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error: 'Akses ditolak: Hanya Super Admin yang berwenang menambah Pilar.'
+        error: guard.error
       };
     }
+    const { session } = guard;
 
     const validated = PilarSchema.parse(rawInput);
     const supabase = await createClient();
@@ -179,13 +179,14 @@ export async function updatePilar(
   rawInput: PilarInput
 ) {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId || !isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error: 'Akses ditolak: Hanya Super Admin yang berwenang mengubah Pilar.'
+        error: guard.error
       };
     }
+    const { session } = guard;
 
     const validated = PilarSchema.parse(rawInput);
     const supabase = await createClient();
@@ -249,14 +250,14 @@ export async function updatePilar(
  */
 export async function deletePilar(idPilar: number | string) {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId || !isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak: Hanya Super Admin yang berwenang menghapus Pilar.'
+        error: guard.error
       };
     }
+    const { session } = guard;
 
     const targetId = Number(idPilar);
     const supabase = await createClient();
@@ -330,14 +331,14 @@ export async function deletePilar(idPilar: number | string) {
  */
 export async function createSubpilar(rawInput: SubpilarInput) {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId || !isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak: Hanya Super Admin yang berwenang menambah Subpilar.'
+        error: guard.error
       };
     }
+    const { session } = guard;
 
     const validated = SubpilarSchema.parse(rawInput);
     const supabase = await createClient();
@@ -420,14 +421,14 @@ export async function updateSubpilar(
   rawInput: SubpilarInput
 ) {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId || !isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak: Hanya Super Admin yang berwenang mengubah Subpilar.'
+        error: guard.error
       };
     }
+    const { session } = guard;
 
     const validated = SubpilarSchema.parse(rawInput);
     const supabase = await createClient();
@@ -494,14 +495,14 @@ export async function updateSubpilar(
  */
 export async function deleteSubpilar(idSubpilar: number | string) {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId || !isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak: Hanya Super Admin yang berwenang menghapus Subpilar.'
+        error: guard.error
       };
     }
+    const { session } = guard;
 
     const targetId = Number(idSubpilar);
     const supabase = await createClient();
@@ -575,14 +576,14 @@ export async function deleteSubpilar(idSubpilar: number | string) {
  */
 export async function createPertanyaan(rawInput: PertanyaanInput) {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId || !isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak: Hanya Super Admin yang berwenang menambah Pertanyaan.'
+        error: guard.error
       };
     }
+    const { session } = guard;
 
     const validated = PertanyaanSchema.parse(rawInput);
     const textDeskripsi =
@@ -720,14 +721,14 @@ export async function updatePertanyaan(
   rawInput: Partial<PertanyaanInput>
 ) {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId || !isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak: Hanya Super Admin yang berwenang mengubah Pertanyaan.'
+        error: guard.error
       };
     }
+    const { session } = guard;
 
     const supabase = await createClient();
     const targetId = Number(idPertanyaan);
@@ -832,14 +833,14 @@ export async function updatePertanyaan(
  */
 export async function deletePertanyaan(idPertanyaan: number | string) {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId || !isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak: Hanya Super Admin yang berwenang menghapus Pertanyaan.'
+        error: guard.error
       };
     }
+    const { session } = guard;
 
     const supabase = await createClient();
     const targetId = Number(idPertanyaan);
@@ -914,14 +915,14 @@ export async function createKategoriPenilaian(
   rawInput: KategoriPenilaianInput
 ) {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId || !isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak: Hanya Super Admin yang berwenang mengelola bobot penilaian.'
+        error: guard.error
       };
     }
+    const { session } = guard;
 
     const validated = KategoriPenilaianSchema.parse(rawInput);
     const supabase = await createClient();
@@ -1001,14 +1002,14 @@ export async function updateKategoriPenilaian(
   }
 ) {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId || !isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak: Hanya Super Admin yang berwenang mengubah bobot penilaian.'
+        error: guard.error
       };
     }
+    const { session } = guard;
 
     if (!data.uraian_kategori || data.uraian_kategori.trim().length < 2) {
       return {
@@ -1091,14 +1092,14 @@ export async function updateKategoriPenilaian(
  */
 export async function deleteKategoriPenilaian(idKategori: number | string) {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId || !isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak: Hanya Super Admin yang berwenang menghapus bobot penilaian.'
+        error: guard.error
       };
     }
+    const { session } = guard;
 
     const supabase = await createClient();
     const targetId = Number(idKategori);

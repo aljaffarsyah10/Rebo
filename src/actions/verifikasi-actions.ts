@@ -2,7 +2,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
-import { getCurrentUserSession } from '@/lib/auth/session';
+import { requireAuthUser } from '@/lib/auth/server-guard';
 import { canVerifyBukti, isAdmin } from '@/lib/auth/rbac';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -96,14 +96,14 @@ export async function submitVerifikasiAction(
 ): Promise<SubmitVerifikasiResult> {
   try {
     // 1. Validasi sesi pengguna
-    const session = await getCurrentUserSession();
-    if (!session.userId) {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Sesi berakhir atau pengguna belum login. Silakan masuk terlebih dahulu.'
+        error: guard.error
       };
     }
+    const { session } = guard;
 
     // 2. Validasi input via Zod
     const parseResult = verifikasiSchema.safeParse(input);

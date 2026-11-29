@@ -4,8 +4,7 @@
 import { revalidatePath } from 'next/cache';
 import { createClient as createServerSupabaseClient } from '@/lib/supabase/server';
 import { createClient } from '@supabase/supabase-js';
-import { getCurrentUserSession } from '@/lib/auth/session';
-import { isAdmin, isTPI } from '@/lib/auth/rbac';
+import { requireRole } from '@/lib/auth/server-guard';
 import {
   getAllContacts,
   DEFAULT_PILAR_CONTACTS,
@@ -123,12 +122,11 @@ export async function updateKontakAction(
 ): Promise<KontakActionResult<KontakPilarRecord>> {
   try {
     // 1. Verifikasi Otorisasi (Admin atau TPI)
-    const session = await getCurrentUserSession();
-    if (!isAdmin(session.role) && !isTPI(session.role)) {
+    const guard = await requireRole(['admin', 'tpi']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak: Hanya Administrator atau Tim Verifikator yang berhak mengubah kontak.'
+        error: guard.error
       };
     }
 
@@ -285,12 +283,11 @@ export async function createKontakAction(data: {
   is_active?: boolean;
 }): Promise<KontakActionResult<KontakPilarRecord>> {
   try {
-    const session = await getCurrentUserSession();
-    if (!isAdmin(session.role) && !isTPI(session.role)) {
+    const guard = await requireRole(['admin', 'tpi']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak: Hanya Administrator atau Tim Verifikator yang berhak menambahkan kontak.'
+        error: guard.error
       };
     }
 
@@ -407,6 +404,16 @@ export async function sendTestNotificationAction(
   waDeepLink?: string;
 }> {
   try {
+    const guard = await requireRole(['admin', 'tpi']);
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error,
+        message: ''
+      };
+    }
+    const { session } = guard;
+
     if (!phone || !phone.trim()) {
       return {
         success: false,
@@ -495,7 +502,6 @@ _Pesan otomatis dikirim oleh Sistem REBO V2 BPS Sitaro via Redis Queue_`;
 
     // 3. Catat audit log tanpa memblokir alur
     try {
-      const session = await getCurrentUserSession().catch(() => null);
       const client = getIndependentSupabaseClient();
       const supabase = client || (await createServerSupabaseClient());
       await supabase.from('audit_log').insert({
@@ -588,13 +594,12 @@ export async function triggerManualReminderAction(
   error?: string;
 }> {
   try {
-    const session = await getCurrentUserSession();
-    if (!isAdmin(session.role) && !isTPI(session.role)) {
+    const guard = await requireRole(['admin', 'tpi']);
+    if (!guard.ok) {
       return {
         success: false,
-        message:
-          'Akses ditolak: Hanya Admin atau Tim Verifikator yang berhak menjalankan pengingat manual.',
-        error: 'Unauthorized'
+        message: guard.error,
+        error: guard.error
       };
     }
 
@@ -846,13 +851,13 @@ export async function retryDlqAction(): Promise<{
   error?: string;
 }> {
   try {
-    const session = await getCurrentUserSession();
-    if (!isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
         retriedCount: 0,
         message: '',
-        error: 'Akses ditolak: Hanya Admin yang dapat memicu kirim ulang DLQ.'
+        error: guard.error
       };
     }
 
@@ -888,12 +893,12 @@ export async function clearDlqAction(): Promise<{
   error?: string;
 }> {
   try {
-    const session = await getCurrentUserSession();
-    if (!isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
         message: '',
-        error: 'Akses ditolak: Hanya Admin yang dapat membersihkan DLQ.'
+        error: guard.error
       };
     }
 

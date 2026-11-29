@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import crypto from 'crypto';
 import { getCurrentUserSession } from '@/lib/auth/session';
 import { isAdmin } from '@/lib/auth/rbac';
+import { requireRole } from '@/lib/auth/server-guard';
 import { checkRole } from '@/utils/roles';
 import {
   BackupSnapshot,
@@ -347,14 +348,11 @@ export async function createBackupSnapshotAction(options: {
   rawJson?: string;
 }> {
   try {
-    const session = await getCurrentUserSession();
-    const isSuperAdmin = isAdmin(session.role) || (await checkRole('admin'));
-
-    if (!isSuperAdmin) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        message:
-          'Akses ditolak: Hanya Administrator yang berhak membuat snapshot cadangan.'
+        message: guard.error
       };
     }
 
@@ -432,10 +430,8 @@ export async function verifyBackupIntegrityAction(snapshotId: string): Promise<{
   report: IntegrityReport;
 }> {
   try {
-    const session = await getCurrentUserSession();
-    const isSuperAdmin = isAdmin(session.role) || (await checkRole('admin'));
-
-    if (!isSuperAdmin) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
         report: {
@@ -443,9 +439,7 @@ export async function verifyBackupIntegrityAction(snapshotId: string): Promise<{
           recordCountMatch: false,
           schemaMatch: false,
           checksumValid: false,
-          details: [
-            'Akses ditolak: Verifikasi integritas memerlukan otorisasi administrator.'
-          ],
+          details: [guard.error],
           verified_at: new Date().toISOString()
         }
       };
@@ -540,14 +534,11 @@ export async function restoreDisasterRecoveryAction(
   };
 }> {
   try {
-    const session = await getCurrentUserSession();
-    const isSuperAdmin = isAdmin(session.role) || (await checkRole('admin'));
-
-    if (!isSuperAdmin) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        message:
-          'Akses ditolak: Operasi Disaster Recovery hanya dapat dieksekusi oleh Administrator Utama.'
+        message: guard.error
       };
     }
 
@@ -605,14 +596,11 @@ export async function saveBackupScheduleConfigAction(
   config: BackupScheduleConfig;
 }> {
   try {
-    const session = await getCurrentUserSession();
-    const isSuperAdmin = isAdmin(session.role) || (await checkRole('admin'));
-
-    if (!isSuperAdmin) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        message:
-          'Akses ditolak: Hanya Administrator yang berhak mengubah jadwal pencadangan otomatis.',
+        message: guard.error,
         config: inMemoryScheduleConfig
       };
     }
