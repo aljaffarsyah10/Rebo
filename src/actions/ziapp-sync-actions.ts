@@ -2,7 +2,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
-import { getCurrentUserSession } from '@/lib/auth/session';
+import { requireAuthUser } from '@/lib/auth/server-guard';
 import { canVerifyBukti, isAdmin, isTPI } from '@/lib/auth/rbac';
 import { getActivePeriode, getAllPeriode } from '@/lib/api/rebo';
 import { revalidatePath } from 'next/cache';
@@ -287,15 +287,15 @@ export async function markAsReadyForZIAPPAction(
   data?: any;
 }> {
   try {
-    const qIdStr = String(idPertanyaan);
-    const session = await getCurrentUserSession();
-
-    if (!session.userId) {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error: 'Sesi berakhir atau belum login. Silakan masuk terlebih dahulu.'
+        error: guard.error
       };
     }
+    const session = guard.session;
+    const qIdStr = String(idPertanyaan);
 
     const supabase = await createClient();
 
@@ -497,15 +497,15 @@ export async function markAsSyncedToZIAPPAction(
   data?: any;
 }> {
   try {
-    const qIdStr = String(idPertanyaan);
-    const session = await getCurrentUserSession();
-
-    if (!session.userId) {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error: 'Sesi berakhir atau belum login. Silakan masuk terlebih dahulu.'
+        error: guard.error
       };
     }
+    const session = guard.session;
+    const qIdStr = String(idPertanyaan);
 
     const supabase = await createClient();
     const currentPeriode = await resolveTargetPeriode(idPeriode);

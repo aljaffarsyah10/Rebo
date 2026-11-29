@@ -3,6 +3,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { requireRole } from '@/lib/auth/server-guard';
 import {
   type PengumumanBroadcast,
   type BroadcastFilterParams,
@@ -169,6 +170,14 @@ export async function saveBroadcastAction(
   data: Partial<PengumumanBroadcast>
 ): Promise<BroadcastActionResult<PengumumanBroadcast>> {
   try {
+    const guard = await requireRole(['admin', 'koordinator', 'tpi']);
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     const isEdit = Boolean(data.id && data.id.trim());
     const now = new Date().toISOString();
 
@@ -275,6 +284,14 @@ export async function toggleBannerStatusAction(
   isActive: boolean
 ): Promise<BroadcastActionResult<PengumumanBroadcast>> {
   try {
+    const guard = await requireRole(['admin', 'koordinator', 'tpi']);
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     const target = inMemoryBroadcastList.find((b) => b.id === id);
     if (!target) {
       return { success: false, error: 'Pengumuman tidak ditemukan.' };
@@ -341,6 +358,15 @@ export async function deleteBroadcastAction(
   id: string
 ): Promise<BroadcastActionResult<boolean>> {
   try {
+    const guard = await requireRole(['admin', 'koordinator', 'tpi']);
+    if (!guard.ok) {
+      return {
+        success: false,
+        data: false,
+        error: guard.error
+      };
+    }
+
     inMemoryBroadcastList = inMemoryBroadcastList.filter(
       (item) => item.id !== id
     );
@@ -378,6 +404,14 @@ export async function dispatchWABroadcastAction(
   id: string
 ): Promise<BroadcastActionResult<{ sentCount: number; targetCount: number }>> {
   try {
+    const guard = await requireRole(['admin', 'koordinator', 'tpi']);
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     const broadcast = inMemoryBroadcastList.find((b) => b.id === id);
     if (!broadcast) {
       return { success: false, error: 'Data pengumuman tidak ditemukan.' };

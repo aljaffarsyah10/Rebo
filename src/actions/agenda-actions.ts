@@ -3,6 +3,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { requireAuthUser } from '@/lib/auth/server-guard';
 import {
   type AgendaAksiZI,
   DEFAULT_AGENDA_LIST,
@@ -163,6 +164,14 @@ export async function createOrUpdateAgendaAction(
   data: Partial<AgendaAksiZI>
 ): Promise<AgendaActionResult<AgendaAksiZI>> {
   try {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     const isEdit = !!data.id;
     const now = new Date().toISOString();
 
@@ -252,6 +261,15 @@ export async function deleteAgendaAction(
   id: string
 ): Promise<AgendaActionResult<boolean>> {
   try {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
+      return {
+        success: false,
+        data: false,
+        error: guard.error
+      };
+    }
+
     try {
       const supabase = await createClient();
       await supabase.from('agenda_aksi_zi').delete().eq('id', id);
@@ -291,6 +309,16 @@ export async function sendAgendaWAReminderAction(agendaId: string): Promise<{
   reminderSentAt?: string;
 }> {
   try {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
+      return {
+        success: false,
+        message: guard.error,
+        error: guard.error,
+        recipientsCount: 0
+      };
+    }
+
     // Cari agenda
     const agenda = inMemoryAgendaList.find((i) => i.id === agendaId);
     if (!agenda) {

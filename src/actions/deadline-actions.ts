@@ -9,8 +9,7 @@
  */
 
 import { revalidatePath } from 'next/cache';
-import { getCurrentUserSession } from '@/lib/auth/session';
-import { isAdmin, isTPI } from '@/lib/auth/rbac';
+import { requireRole } from '@/lib/auth/server-guard';
 import { enqueueWhatsAppNotification } from '@/lib/redis/queue';
 import {
   executeReminders,
@@ -41,12 +40,11 @@ export async function sendDeadlineReminderAction(
   targetPilarId?: number
 ): Promise<DeadlineActionResult<ReminderExecutionResult>> {
   try {
-    const session = await getCurrentUserSession();
-    if (!isAdmin(session.role) && !isTPI(session.role)) {
+    const guard = await requireRole(['admin', 'tpi']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak: Hanya Admin atau Tim Verifikator yang dapat memicu pengingat deadline.'
+        error: guard.error
       };
     }
 
@@ -94,12 +92,11 @@ export async function scheduleDelayedDeadlineAlertsAction(
   DeadlineActionResult<{ scheduledCount: number; milestones: number[] }>
 > {
   try {
-    const session = await getCurrentUserSession();
-    if (!isAdmin(session.role)) {
+    const guard = await requireRole(['admin']);
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses ditolak: Hanya Admin yang dapat menjadwalkan notifikasi delayed.'
+        error: guard.error
       };
     }
 

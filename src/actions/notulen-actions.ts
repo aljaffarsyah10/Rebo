@@ -3,6 +3,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { requireAuthUser } from '@/lib/auth/server-guard';
 import {
   type NotulenRapat,
   type KesepakatanRapatItem,
@@ -178,6 +179,14 @@ export async function saveNotulenAction(
   data: Partial<NotulenRapat>
 ): Promise<NotulenActionResult<NotulenRapat>> {
   try {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     const isNew = !data.id;
     const nowIso = new Date().toISOString();
 
@@ -285,6 +294,14 @@ export async function deleteNotulenAction(
   id: string
 ): Promise<NotulenActionResult> {
   try {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     try {
       const supabase = await createClient();
       await supabase.from('notulen_rapat').delete().eq('id', id);
@@ -322,6 +339,14 @@ export async function convertKesepakatanToKanbanAndNotifyAction(
   kesepakatanId: string
 ): Promise<NotulenActionResult<KesepakatanRapatItem>> {
   try {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
+      return {
+        success: false,
+        error: guard.error
+      };
+    }
+
     const notulen = inMemoryNotulenList.find((n) => n.id === notulenId);
     if (!notulen) {
       return {

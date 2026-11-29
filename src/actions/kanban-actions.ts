@@ -4,7 +4,7 @@
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
 import { getActivePeriode, getAllPeriode } from '@/lib/api/rebo';
-import { getCurrentUserSession } from '@/lib/auth/session';
+import { requireAuthUser } from '@/lib/auth/server-guard';
 import { invalidateReboScoreCaches } from '@/lib/redis/cache';
 import type {
   KanbanBoardData,
@@ -314,14 +314,14 @@ export async function sendKlarifikasiAction(params: {
   error?: string;
 }> {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId) {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Sesi berakhir atau pengguna belum login. Silakan masuk terlebih dahulu.'
+        error: guard.error
       };
     }
+    const session = guard.session;
 
     const cleanMessage = (params.pesanKlarifikasi || '').trim();
     if (!cleanMessage) {
@@ -478,14 +478,14 @@ export async function updateKanbanCardStatusAction(params: {
   error?: string;
 }> {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId) {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Sesi berakhir atau pengguna belum login. Silakan masuk terlebih dahulu.'
+        error: guard.error
       };
     }
+    const session = guard.session;
 
     const supabase = await createClient();
 
