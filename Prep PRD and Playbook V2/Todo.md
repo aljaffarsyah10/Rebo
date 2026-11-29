@@ -432,5 +432,17 @@
   - [x] *Masukan UI/UX:* Banner "Arahan Pimpinan" (`src/components/rebo/pengumuman-banner.tsx`) pada halaman `/rebo/overview` saat ini memakan ruang vertikal di bagian atas konten beranda.
   - [x] *Rencana Perbaikan:* Jadikan komponen Arahan Pimpinan tampil secara *floating* (misalnya floating widget/toast-card di pojok layar atau tombol pemicu mengambang dengan badge notifikasi yang bisa di-expand/collapse atau ditutup) agar tata letak Beranda Overview tetap ringkas dan tidak memakan tempat.
 
+### 10. Penyederhanaan Beranda Overview Minimalis & Fokus Aksi (`/rebo/overview`)
+*Catatan: Checkpoint sebelum perubahan disimpan di git tag `checkpoint-before-minimalist-overview` & branch `checkpoint/overview-full` (commit `7f135bb`).*
+
+- [x] **Buat Checkpoint Git Sebelum Perubahan (`checkpoint-before-minimalist-overview`):**
+  - [x] Simpan tag dan branch cadangan agar tampilan lama dan baru dapat dibandingkan atau dikembalikan kapan saja.
+- [x] **Ringkas Hero Header & Fokus CTA Utama:**
+  - [x] Hapus kotak penjelasan panjang dan 4 kartu metrik statis di dalam hero; ganti dengan header ringkas berisi sapaan, bulan/tahun aktif, tautan Mode TV, dan 2 tombol aksi utama (*Input Bukti Dukung* & *Monitoring Nilai*).
+- [x] **Sederhanakan Kartu Status Tahapan ZI:**
+  - [x] Ganti grid 5-tahap + sub-kartu bertumpuk menjadi 1 kartu ringkas *"Fokus Sekarang"* yang langsung menampilkan tahap aktif, persentase siklus, sasaran kerja, dan 1 tombol aksi.
+- [x] **Hapus Duplikasi Kartu Statis & Rampingkan Aksi Cepat:**
+  - [x] Hapus 6 kartu *"Fitur Terbaru REBO"* (yang menduplikasi sidebar) dan 4 kartu statis *"Alur Kerja Menuju Predikat WBK & WBBM"* (sudah tersedia di `/rebo/informasi`), sisakan 4 kartu Aksi Cepat inti + widget data riil (`LeaderboardSummaryWidget` & `PaperlessSummaryWidget`) serta `PengumumanBanner` floating.
+
 
 
