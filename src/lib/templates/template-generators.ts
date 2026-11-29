@@ -601,8 +601,8 @@ export async function generateTemplateBlob(
         '',
         '(Tanda Tangan & Cap Dinas)',
         '',
-        'Nama Kepala BPS Sitaro, S.Si., M.Si.',
-        'NIP. 19800101 200312 1 001'
+        'Inke Margareth Tambeo, SST., M.Ec.Dev.',
+        'NIP. 19840323 200701 2 003'
       ];
       const blob = await createDocxFile(item.title, p);
       return { blob, filename: item.filename };
@@ -672,8 +672,8 @@ export async function generateTemplateBlob(
         ],
         [
           '1',
-          'Kepala BPS Sitaro, S.Si., M.Si.',
-          '19800101 200312 1 001',
+          'Inke Margareth Tambeo, SST., M.Ec.Dev.',
+          '19840323 200701 2 003',
           'Pembina / IV a',
           'Kepala BPS Kab. Sitaro',
           'Penanggung Jawab',

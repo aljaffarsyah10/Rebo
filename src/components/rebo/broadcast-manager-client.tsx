@@ -91,7 +91,7 @@ export function BroadcastManagerClient({
     useState<BroadcastTargetAudiens>('SEMUA_TIM');
   const [formTargetPilarId, setFormTargetPilarId] = useState<string>('1');
   const [formPengirimNama, setFormPengirimNama] = useState(
-    'Ir. Jacky S. Pangkerego, M.Si'
+    'Inke Margareth Tambeo, SST., M.Ec.Dev.'
   );
   const [formPengirimJabatan, setFormPengirimJabatan] = useState(
     'Kepala BPS Kabupaten Kepulauan Sitaro'
@@ -136,7 +136,7 @@ export function BroadcastManagerClient({
     setFormTipe('ARAHAN_PIMPINAN');
     setFormTargetAudiens('SEMUA_TIM');
     setFormTargetPilarId('1');
-    setFormPengirimNama('Ir. Jacky S. Pangkerego, M.Si');
+    setFormPengirimNama('Inke Margareth Tambeo, SST., M.Ec.Dev.');
     setFormPengirimJabatan('Kepala BPS Kabupaten Kepulauan Sitaro');
     setFormBerlakuSampai(
       new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)

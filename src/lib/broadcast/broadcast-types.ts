@@ -220,7 +220,7 @@ export const DEFAULT_BROADCAST_LIST: PengumumanBroadcast[] = [
     tipe: 'ARAHAN_PIMPINAN',
     target_audiens: 'SEMUA_TIM',
     target_pilar_id: null,
-    pengirim_nama: 'Ir. Jacky S. Pangkerego, M.Si',
+    pengirim_nama: 'Inke Margareth Tambeo, SST., M.Ec.Dev.',
     pengirim_jabatan: 'Kepala BPS Kabupaten Kepulauan Sitaro',
     berlaku_sampai: '2026-06-30',
     is_active_banner: true,

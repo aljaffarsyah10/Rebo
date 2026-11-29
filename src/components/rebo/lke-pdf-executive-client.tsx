@@ -120,9 +120,9 @@ export default function LkePdfExecutiveClient({
   const [namaKetua, setNamaKetua] = useState('Ketua Tim Kerja Pembangunan ZI');
   const [nipKetua, setNipKetua] = useState('19880512 201012 1 002');
   const [namaKepala, setNamaKepala] = useState(
-    'Kepala BPS Kab. Kepulauan Siau Tagulandang Biaro'
+    'Inke Margareth Tambeo, SST., M.Ec.Dev.'
   );
-  const [nipKepala, setNipKepala] = useState('19790315 200212 1 001');
+  const [nipKepala, setNipKepala] = useState('19840323 200701 2 003');
 
   const { kpi, pilars, periode, simulation } = data;
 

@@ -198,7 +198,8 @@ export async function saveBroadcastAction(
       tipe: data.tipe || 'ARAHAN_PIMPINAN',
       target_audiens: data.target_audiens || 'SEMUA_TIM',
       target_pilar_id: data.target_pilar_id || null,
-      pengirim_nama: data.pengirim_nama?.trim() || 'Kepala BPS Sitaro',
+      pengirim_nama:
+        data.pengirim_nama?.trim() || 'Inke Margareth Tambeo, SST., M.Ec.Dev.',
       pengirim_jabatan:
         data.pengirim_jabatan?.trim() ||
         'Kepala BPS Kabupaten Kepulauan Sitaro',
