@@ -498,7 +498,7 @@ _Catatan: Checkpoint sebelum perubahan disimpan di git tag `checkpoint-before-mi
   - [ ] Lengkapi `REDIS_URL` / `UPSTASH_REDIS_REST_*`, `SUPABASE_SERVICE_ROLE_KEY`, dan `CRON_SECRET` di `.env.local` & Vercel, serta perbarui nomor WhatsApp aktif PIC pada `/rebo/admin/kontak`.
 - [ ] **Pembaruan Tangkapan Layar Dokumentasi Beranda Minimalis:**
   - [ ] Perbarui `public/Homepage_rebo.png` dan `public/docs/01_overview_dashboard.png` agar mencerminkan tampilan `/rebo/overview` yang minimalis beserta floating widget `PengumumanBanner`.
-- [ ] **Penambahan Automated Smoke & Unit Tests (`package.json`):**
-  - [ ] Tambahkan skrip `test` untuk menguji skema validasi `zod`, `server-guard`, kalkulasi skor LKE/WBK, dan endpoint health API secara otomatis.
-- [ ] **Guard Sesi pada Server Actions Pembacaan Sensitif (`audit-actions.ts` & `export-actions.ts`):**
-  - [ ] Tambahkan `requireRole(['admin', 'tpi'])` pada `getAuditLogsAction` dan `requireAuthUser()` pada `getLkeExportData` agar akses data audit dan ekspor LKE terlindungi penuh di level server action.
+- [x] **Penambahan Automated Smoke & Unit Tests (`package.json`):**
+  - [x] Tambahkan skrip `test` untuk menguji normalisasi nomor WA, validasi URL GDrive, NaN guard, keamanan middleware, deduplikasi sidebar, konfigurasi ekstensi, dan keberadaan migrasi SQL via `node --test tests/*.test.mjs`.
+- [x] **Guard Sesi pada Server Actions Pembacaan Sensitif (`audit-actions.ts` & `export-actions.ts`):**
+  - [x] Standarisasi `requireRole(['admin', 'tpi'])` pada `getAuditLogsAction` dan `requireAuthUser()` pada `getLkeExportData` agar akses data audit dan ekspor LKE terlindungi penuh melalui `server-guard.ts`.

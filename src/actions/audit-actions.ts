@@ -2,8 +2,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
-import { getCurrentUserSession } from '@/lib/auth/session';
-import { isAdmin, isTPI } from '@/lib/auth/rbac';
+import { requireRole } from '@/lib/auth/server-guard';
 import type { AuditLog } from '@/types/rebo';
 
 export interface AuditLogFilterParams {
@@ -228,30 +227,15 @@ export async function getAuditLogsAction(
   params?: AuditLogFilterParams
 ): Promise<AuditLogResult> {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId) {
+    const guard = await requireRole(['admin', 'tpi']);
+    if (!guard.ok) {
       return {
         success: false,
         logs: [],
         totalCount: 0,
         actionStats: {},
         roleStats: {},
-        error:
-          'Sesi berakhir atau pengguna belum login. Silakan masuk terlebih dahulu.'
-      };
-    }
-
-    // Pastikan hak akses hanya untuk Admin atau TPI
-    const isAuthorized = isAdmin(session.role) || isTPI(session.role);
-    if (!isAuthorized) {
-      return {
-        success: false,
-        logs: [],
-        totalCount: 0,
-        actionStats: {},
-        roleStats: {},
-        error:
-          'Akses ditolak: Halaman Audit Trail hanya dapat diakses oleh Super Admin dan Tim Penilai Internal (TPI).'
+        error: guard.error
       };
     }
 

@@ -3,7 +3,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { getActivePeriode, getAllPeriode } from '@/lib/api/rebo';
-import { getCurrentUserSession } from '@/lib/auth/session';
+import { requireAuthUser } from '@/lib/auth/server-guard';
 import type {
   LkeExportData,
   LkeExportIndicatorRow,
@@ -20,12 +20,11 @@ export async function getLkeExportData(
   periodeId?: string
 ): Promise<{ success: boolean; data?: LkeExportData; error?: string }> {
   try {
-    const session = await getCurrentUserSession();
-    if (!session.userId) {
+    const guard = await requireAuthUser();
+    if (!guard.ok) {
       return {
         success: false,
-        error:
-          'Akses Ditolak: Silakan login terlebih dahulu untuk mengunduh Kertas Kerja LKE.'
+        error: guard.error
       };
     }
 
@@ -298,7 +297,8 @@ export async function getLkeExportData(
       pilarSummaries,
       totalHasil: Number(totalHasil.toFixed(2)),
       exportedAt: new Date(),
-      exportedBy: session.fullName || session.email || 'Admin BPS Sitaro'
+      exportedBy:
+        guard.session.fullName || guard.session.email || 'Admin BPS Sitaro'
     };
 
     return {
