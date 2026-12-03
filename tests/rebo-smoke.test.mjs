@@ -114,3 +114,27 @@ test('migrasi Supabase wa_auth_session dan modul persisten tersedia', () => {
   assert.equal(fs.existsSync(waAuthSql), true);
   assert.equal(fs.existsSync(persistSql), true);
 });
+
+test('beranda overview minimalis tanpa wall Fitur Terbaru REBO', () => {
+  const overviewSrc = fs.readFileSync(
+    path.join(rootDir, 'src/app/rebo/overview/page.tsx'),
+    'utf8'
+  );
+  assert.match(overviewSrc, /PengumumanBanner/);
+  assert.match(overviewSrc, /LeaderboardSummaryWidget/);
+  assert.match(overviewSrc, /PaperlessSummaryWidget/);
+  assert.equal(overviewSrc.includes('Fitur Terbaru REBO'), false);
+});
+
+test('audit-actions dan export-actions memakai server-guard terstandar', () => {
+  const auditSrc = fs.readFileSync(
+    path.join(rootDir, 'src/actions/audit-actions.ts'),
+    'utf8'
+  );
+  const exportSrc = fs.readFileSync(
+    path.join(rootDir, 'src/actions/export-actions.ts'),
+    'utf8'
+  );
+  assert.match(auditSrc, /requireRole\(\['admin', 'tpi'\]\)/);
+  assert.match(exportSrc, /requireAuthUser\(\)/);
+});

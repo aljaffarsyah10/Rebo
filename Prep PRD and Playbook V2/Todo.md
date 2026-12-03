@@ -491,8 +491,8 @@ _Catatan: Checkpoint sebelum perubahan disimpan di git tag `checkpoint-before-mi
 
 ### 11. Rencana Perbaikan Bagian yang Kurang (Backlog Stabilitas & Operasional Lanjutan)
 
-- [ ] **Eksekusi Migrasi Tabel Modul Persisten ke Supabase Live (`20261129000000_persist_in_memory_modules.sql`):**
-  - [ ] Jalankan file SQL migrasi melalui Supabase SQL Editor atau koneksi IPv4 Session Pooler agar 7 tabel (`rebo_budget_items`, `rebo_disiplin_summary`, `rebo_disiplin_pembinaan`, `rebo_lhkpn_records`, `rebo_fasilitas_difabel`, `rebo_backup_history`, `rebo_backup_config`) aktif secara permanen di database produksi.
+- [x] **Eksekusi Migrasi Tabel Modul Persisten ke Supabase Live (`20261129000000_persist_in_memory_modules.sql`):**
+  - [x] Jalankan `node scripts/apply_v2_migration.js` (terverifikasi sukses pada 2026-12-03): seluruh 7 tabel (`rebo_budget_items`, `rebo_disiplin_summary`, `rebo_disiplin_pembinaan`, `rebo_lhkpn_records`, `rebo_fasilitas_difabel`, `rebo_backup_history`, `rebo_backup_config`) beserta `wa_auth_session` kini aktif di database Supabase live.
 - [ ] **Aktivasi Penuh WA Gateway Render, Redis Produksi & Kontak Nyata:**
   - [ ] Push branch `main` ke remote, pasang `SUPABASE_URL` & `SUPABASE_SERVICE_ROLE_KEY` pada dashboard Render agar `authStore` beralih dari `"file"` ke `"supabase"`, lalu scan QR di `/qr`.
   - [ ] Lengkapi `REDIS_URL` / `UPSTASH_REDIS_REST_*`, `SUPABASE_SERVICE_ROLE_KEY`, dan `CRON_SECRET` di `.env.local` & Vercel, serta perbarui nomor WhatsApp aktif PIC pada `/rebo/admin/kontak`.
