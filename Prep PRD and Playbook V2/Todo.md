@@ -502,3 +502,18 @@ _Catatan: Checkpoint sebelum perubahan disimpan di git tag `checkpoint-before-mi
   - [x] Tambahkan skrip `test` untuk menguji normalisasi nomor WA, validasi URL GDrive, NaN guard, keamanan middleware, deduplikasi sidebar, konfigurasi ekstensi, dan keberadaan migrasi SQL via `node --test tests/*.test.mjs`.
 - [x] **Guard Sesi pada Server Actions Pembacaan Sensitif (`audit-actions.ts` & `export-actions.ts`):**
   - [x] Standarisasi `requireRole(['admin', 'tpi'])` pada `getAuditLogsAction` dan `requireAuthUser()` pada `getLkeExportData` agar akses data audit dan ekspor LKE terlindungi penuh melalui `server-guard.ts`.
+
+### 12. Hasil Cek & Audit Terbaru (Rencana Perbaikan Lanjutan)
+
+_Hasil pemeriksaan otomatis terbaru: `pnpm test` (9/9 lulus), `pnpm lint:strict` (0 errors, 0 warnings), `npx prettier --check "src/**/*.{ts,tsx}"` (lulus), `npx tsc --noEmit` (lulus), dan `node scripts/keep_alive.js` (Supabase `2922ms`, WA Gateway Render `17881ms`)._
+
+- [ ] **Peralihan `authStore` WA Gateway Render ke Supabase & Pairing QR:**
+  - [ ] Hasil uji `keep_alive.js` masih menunjukkan `{"status":"ok","connected":false,"connecting":true,"authStore":"file"}`. Pasang `SUPABASE_URL` & `SUPABASE_SERVICE_ROLE_KEY` pada dashboard Render dan scan QR di `/qr` agar sesi persisten dan `connected: true`.
+- [ ] **Pengisian Kredensial Redis, Service Role & Cron Secret Produksi:**
+  - [ ] Lengkapi `REDIS_URL` / `UPSTASH_REDIS_REST_*`, `SUPABASE_SERVICE_ROLE_KEY`, dan `CRON_SECRET` di `.env.local` dan Vercel agar antrean Redis, cache skor SSR, dan cron endpoint berjalan penuh di luar mode fallback *in-memory*.
+- [ ] **Penggantian Nomor Dummy pada `kontak_pilar`:**
+  - [ ] Perbarui seluruh nomor WhatsApp dummy pada menu `/rebo/admin/kontak` dengan nomor aktif PIC pilar dan Tim Verifikator BPS Sitaro.
+- [ ] **Pengambilan Ulang Screenshot Dokumentasi Beranda Minimalis:**
+  - [ ] Jalankan `pnpm start` lalu `node scripts/capture_all_docs_screenshots.js --interactive` (login Clerk 1x) untuk memperbarui `public/Homepage_rebo.png` dan `public/docs/01_overview_dashboard.png`.
+- [ ] **Perluasan Test Integrasi API & E2E (`tests/`):**
+  - [ ] Tambahkan test integrasi untuk validasi otorisasi `CRON_SECRET` pada `/api/cron/*` & `/api/queue/process` serta skema `zod` pada `src/actions/verifikasi-actions.ts` dan `src/actions/bukti-actions.ts`.
