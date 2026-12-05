@@ -515,5 +515,7 @@ _Hasil pemeriksaan otomatis terbaru: `pnpm test` (9/9 lulus), `pnpm lint:strict`
   - [ ] Perbarui seluruh nomor WhatsApp dummy pada menu `/rebo/admin/kontak` dengan nomor aktif PIC pilar dan Tim Verifikator BPS Sitaro.
 - [ ] **Pengambilan Ulang Screenshot Dokumentasi Beranda Minimalis:**
   - [ ] Jalankan `pnpm start` lalu `node scripts/capture_all_docs_screenshots.js --interactive` (login Clerk 1x) untuk memperbarui `public/Homepage_rebo.png` dan `public/docs/01_overview_dashboard.png`.
-- [ ] **Perluasan Test Integrasi API & E2E (`tests/`):**
-  - [ ] Tambahkan test integrasi untuk validasi otorisasi `CRON_SECRET` pada `/api/cron/*` & `/api/queue/process` serta skema `zod` pada `src/actions/verifikasi-actions.ts` dan `src/actions/bukti-actions.ts`.
+- [x] **Perluasan Test Integrasi API & Validasi Zod (`tests/api-and-validation.test.mjs`):**
+  - [x] Menambahkan test integrasi/struktural untuk otorisasi `CRON_SECRET` fail-closed pada `/api/cron/*` & `/api/queue/process` (`src/lib/auth/cron-auth.ts`) serta validasi skema `zod` untuk `verifikasi-actions.ts` dan `bukti-actions.ts`.
+- [x] **Hardening Fail-Closed `CRON_SECRET` di Production (`src/lib/auth/cron-auth.ts`):**
+  - [x] Memastikan endpoint `/api/cron/keep-alive`, `/api/cron/wa-reminders`, dan `/api/queue/process` menolak request (`401`) apabila `CRON_SECRET` belum diset pada lingkungan `production`.

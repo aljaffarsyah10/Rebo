@@ -10,40 +10,15 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { processQueueBatch } from '@/lib/redis/queue';
+import { isCronAuthorized } from '@/lib/auth/cron-auth';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-/**
- * Validasi otorisasi via Bearer token CRON_SECRET atau query parameter ?secret=
- */
-function isAuthorized(request: NextRequest): boolean {
-  const cronSecret = process.env.CRON_SECRET;
-  if (!cronSecret) {
-    // Jika CRON_SECRET belum diset di environment, izinkan request lokal
-    return true;
-  }
-
-  // 1. Cek Header Authorization: Bearer <secret>
-  const authHeader = request.headers.get('authorization');
-  if (authHeader && authHeader === `Bearer ${cronSecret}`) {
-    return true;
-  }
-
-  // 2. Cek Query Param ?secret=<secret>
-  const url = new URL(request.url);
-  const secretParam = url.searchParams.get('secret');
-  if (secretParam && secretParam === cronSecret) {
-    return true;
-  }
-
-  return false;
-}
-
 async function handleQueueProcessing(request: NextRequest) {
   const timestamp = new Date().toISOString();
 
-  if (!isAuthorized(request)) {
+  if (!isCronAuthorized(request, { allowQuerySecret: true })) {
     return NextResponse.json(
       {
         status: 'error',

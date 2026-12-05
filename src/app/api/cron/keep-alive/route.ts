@@ -1,6 +1,7 @@
 /* eslint-disable no-console */
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { isCronAuthorized } from '@/lib/auth/cron-auth';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -15,23 +16,19 @@ interface PingResult {
 async function handleKeepAlive(request: NextRequest) {
   const timestamp = new Date().toISOString();
   const overallStart = performance.now();
-  const authHeader = request.headers.get('authorization');
-  const cronSecret = process.env.CRON_SECRET;
+  const cronSecret = process.env.CRON_SECRET?.trim();
 
-  // Security check: if CRON_SECRET is set, ensure caller is authorized
-  if (cronSecret) {
-    const isAuthorized = authHeader === `Bearer ${cronSecret}`;
-    if (!isAuthorized) {
-      return NextResponse.json(
-        {
-          status: 'error',
-          message:
-            'Unauthorized: Invalid or missing Bearer token in Authorization header',
-          timestamp
-        },
-        { status: 401 }
-      );
-    }
+  // Security check: fail-closed di production jika CRON_SECRET belum diset
+  if (!isCronAuthorized(request)) {
+    return NextResponse.json(
+      {
+        status: 'error',
+        message:
+          'Unauthorized: Invalid or missing Bearer token in Authorization header',
+        timestamp
+      },
+      { status: 401 }
+    );
   }
 
   // 1. Supabase Ping
