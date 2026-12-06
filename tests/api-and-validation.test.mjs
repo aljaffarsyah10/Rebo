@@ -106,3 +106,23 @@ test('skema zod bukti dukung menolak URL non-Google Drive/Docs', () => {
     false
   );
 });
+
+test('env.example.txt menggunakan nama variabel WHATSAPP_GATEWAY_URL dan WHATSAPP_API_KEY yang konsisten', () => {
+  const envExample = fs.readFileSync(
+    path.join(rootDir, 'env.example.txt'),
+    'utf8'
+  );
+  assert.match(envExample, /^WHATSAPP_GATEWAY_URL=/m);
+  assert.match(envExample, /^WHATSAPP_API_KEY=/m);
+  assert.match(envExample, /^REDIS_URL=/m);
+  assert.match(envExample, /^UPSTASH_REDIS_REST_URL=/m);
+});
+
+test('wa-gateway supabase-auth.js mengekspor useSupabaseAuthState', () => {
+  const supabaseAuthSrc = fs.readFileSync(
+    path.join(rootDir, 'services/wa-gateway/supabase-auth.js'),
+    'utf8'
+  );
+  assert.match(supabaseAuthSrc, /useSupabaseAuthState/);
+  assert.match(supabaseAuthSrc, /wa_auth_session/);
+});
