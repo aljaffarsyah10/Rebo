@@ -131,26 +131,25 @@ export default function Overview() {
   return (
     <>
       <div className='mx-auto max-w-7xl space-y-6 p-4 md:p-6'>
-        {/* Hero Section Asli yang Elegan & Soft dengan Live Ambient Orbs */}
-        <div className='dark:via-slate-850/80 relative overflow-hidden rounded-3xl border border-blue-200/60 bg-gradient-to-br from-blue-50/90 via-indigo-50/70 to-purple-50/50 p-6 shadow-sm md:p-8 dark:border-slate-800 dark:from-slate-900/90 dark:to-slate-800/70'>
-          {/* Live Ambient Lighting Orbs */}
+        {/* Hero Section: Identitas Platform & 4 Pilar Ringkas */}
+        <section className='relative overflow-hidden rounded-2xl border border-blue-200/70 bg-gradient-to-br from-blue-50/90 via-indigo-50/50 to-white p-6 shadow-xs md:p-8 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800/90'>
+          {/* Subtle Ambient Glow */}
           <div className='pointer-events-none absolute inset-0 overflow-hidden'>
-            <div className='animate-pulse-glow absolute -top-8 -left-8 h-48 w-48 rounded-full bg-blue-300/25 blur-3xl dark:bg-blue-600/15'></div>
-            <div className='animate-float-slow absolute -right-10 -bottom-10 h-56 w-56 rounded-full bg-indigo-300/20 blur-3xl dark:bg-indigo-600/15'></div>
-            <div className='animate-float-reverse absolute top-1/2 left-1/3 h-36 w-36 rounded-full bg-amber-200/20 blur-2xl dark:bg-amber-500/10'></div>
+            <div className='absolute -top-12 -right-12 h-56 w-56 rounded-full bg-blue-200/30 blur-3xl dark:bg-blue-500/10' />
+            <div className='absolute -bottom-16 -left-12 h-56 w-56 rounded-full bg-indigo-200/25 blur-3xl dark:bg-indigo-500/10' />
           </div>
 
-          <div className='relative z-10 space-y-5'>
+          <div className='relative z-10 space-y-6'>
             {/* Header Baris Status & Salam */}
-            <div className='space-y-1.5'>
+            <div className='space-y-2'>
               <div className='flex flex-wrap items-center gap-2'>
                 <Badge
                   variant='outline'
-                  className='border-blue-300/60 bg-blue-100/60 px-3 py-0.5 text-xs font-semibold text-blue-700 dark:border-blue-700/60 dark:bg-blue-950/50 dark:text-blue-300'
+                  className='border-blue-300/70 bg-blue-100/70 px-3 py-0.5 text-xs font-semibold text-blue-700 dark:border-blue-700/60 dark:bg-blue-950/60 dark:text-blue-300'
                 >
                   {greeting} 👋
                 </Badge>
-                <div className='inline-flex items-center space-x-1.5 rounded-full border border-emerald-300/60 bg-emerald-50/80 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300'>
+                <div className='inline-flex items-center gap-1.5 rounded-full border border-emerald-300/70 bg-emerald-50/90 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300'>
                   <span className='relative flex h-2 w-2'>
                     <span className='absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75'></span>
                     <span className='relative inline-flex h-2 w-2 rounded-full bg-emerald-500'></span>
@@ -169,7 +168,7 @@ export default function Overview() {
                 </Link>
               </div>
 
-              <h1 className='bg-gradient-to-r from-slate-800 via-blue-700 to-indigo-700 bg-clip-text text-3xl font-black text-transparent md:text-4xl dark:from-slate-100 dark:via-blue-300 dark:to-indigo-300'>
+              <h1 className='bg-gradient-to-r from-slate-900 via-blue-700 to-indigo-700 bg-clip-text text-3xl font-extrabold tracking-tight text-transparent md:text-4xl dark:from-slate-50 dark:via-blue-300 dark:to-indigo-300'>
                 Hai, Selamat Datang Kembali!
               </h1>
 
@@ -179,14 +178,14 @@ export default function Overview() {
               </p>
             </div>
 
-            {/* Card Penjelasan Platform Sesuai Teks Asli */}
-            <div className='dark:bg-slate-850/80 rounded-2xl border border-blue-200/50 bg-white/70 p-5 shadow-xs backdrop-blur-sm md:p-6 dark:border-slate-700/60'>
+            {/* Card Penjelasan Platform */}
+            <div className='rounded-xl border border-blue-200/60 bg-white/80 p-5 shadow-2xs backdrop-blur-xs md:p-6 dark:border-slate-700/70 dark:bg-slate-800/70'>
               <div className='flex flex-col gap-4 sm:flex-row sm:items-start'>
-                <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-sm'>
+                <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-xs'>
                   <Building2 className='h-5 w-5' />
                 </div>
                 <div className='space-y-1.5'>
-                  <h2 className='text-lg font-bold text-blue-800 md:text-xl dark:text-blue-300'>
+                  <h2 className='text-lg font-bold text-blue-900 md:text-xl dark:text-blue-300'>
                     Platform Pengumpulan Bukti Dukung RB
                   </h2>
                   <p className='text-xs leading-relaxed text-slate-600 md:text-sm dark:text-slate-300'>
@@ -201,16 +200,16 @@ export default function Overview() {
               </div>
             </div>
 
-            {/* 4 Pilar Metrik Ringkas Soft */}
-            <div className='grid grid-cols-2 gap-2.5 pt-1 sm:grid-cols-4'>
-              <div className='dark:border-slate-750 rounded-xl border border-blue-200/50 bg-white/50 p-3 backdrop-blur-xs transition-colors hover:bg-white/80 dark:bg-slate-800/40 dark:hover:bg-slate-800/70'>
+            {/* 4 Pilar Metrik Ringkas */}
+            <div className='grid grid-cols-2 gap-3 pt-1 sm:grid-cols-4'>
+              <div className='rounded-xl border border-blue-200/60 bg-white/70 p-3.5 transition-colors hover:bg-white dark:border-slate-700/70 dark:bg-slate-800/50 dark:hover:bg-slate-800/80'>
                 <div className='flex items-center space-x-1.5 text-blue-600 dark:text-blue-400'>
                   <Layers className='h-3.5 w-3.5' />
                   <span className='text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400'>
                     Struktur LKE
                   </span>
                 </div>
-                <p className='mt-1 text-base font-bold text-slate-800 dark:text-slate-100'>
+                <p className='mt-1.5 text-base font-bold text-slate-900 tabular-nums dark:text-slate-100'>
                   6 Pilar ZI
                 </p>
                 <p className='text-[11px] text-slate-500 dark:text-slate-400'>
@@ -218,29 +217,29 @@ export default function Overview() {
                 </p>
               </div>
 
-              <div className='dark:border-slate-750 rounded-xl border border-emerald-200/50 bg-white/50 p-3 backdrop-blur-xs transition-colors hover:bg-white/80 dark:bg-slate-800/40 dark:hover:bg-slate-800/70'>
+              <div className='rounded-xl border border-emerald-200/60 bg-white/70 p-3.5 transition-colors hover:bg-white dark:border-slate-700/70 dark:bg-slate-800/50 dark:hover:bg-slate-800/80'>
                 <div className='flex items-center space-x-1.5 text-emerald-600 dark:text-emerald-400'>
                   <Target className='h-3.5 w-3.5' />
                   <span className='text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400'>
                     Target Predikat
                   </span>
                 </div>
-                <p className='mt-1 text-base font-bold text-slate-800 dark:text-slate-100'>
+                <p className='mt-1.5 text-base font-bold text-slate-900 tabular-nums dark:text-slate-100'>
                   WBK &ge; 75.00
                 </p>
-                <p className='text-[11px] text-slate-500 dark:text-slate-400'>
+                <p className='text-[11px] text-slate-500 tabular-nums dark:text-slate-400'>
                   WBBM &ge; 85.00
                 </p>
               </div>
 
-              <div className='dark:border-slate-750 rounded-xl border border-sky-200/50 bg-white/50 p-3 backdrop-blur-xs transition-colors hover:bg-white/80 dark:bg-slate-800/40 dark:hover:bg-slate-800/70'>
+              <div className='rounded-xl border border-sky-200/60 bg-white/70 p-3.5 transition-colors hover:bg-white dark:border-slate-700/70 dark:bg-slate-800/50 dark:hover:bg-slate-800/80'>
                 <div className='flex items-center space-x-1.5 text-sky-600 dark:text-sky-400'>
                   <FolderSync className='h-3.5 w-3.5' />
                   <span className='text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400'>
                     Folder GDrive
                   </span>
                 </div>
-                <p className='mt-1 text-base font-bold text-slate-800 dark:text-slate-100'>
+                <p className='mt-1.5 text-base font-bold text-slate-900 tabular-nums dark:text-slate-100'>
                   1 Indikator
                 </p>
                 <p className='text-[11px] text-slate-500 dark:text-slate-400'>
@@ -248,14 +247,14 @@ export default function Overview() {
                 </p>
               </div>
 
-              <div className='dark:border-slate-750 rounded-xl border border-indigo-200/50 bg-white/50 p-3 backdrop-blur-xs transition-colors hover:bg-white/80 dark:bg-slate-800/40 dark:hover:bg-slate-800/70'>
+              <div className='rounded-xl border border-indigo-200/60 bg-white/70 p-3.5 transition-colors hover:bg-white dark:border-slate-700/70 dark:bg-slate-800/50 dark:hover:bg-slate-800/80'>
                 <div className='flex items-center space-x-1.5 text-indigo-600 dark:text-indigo-400'>
                   <RefreshCw className='h-3.5 w-3.5' />
                   <span className='text-[10px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400'>
                     Portal Pusat
                   </span>
                 </div>
-                <p className='mt-1 text-base font-bold text-slate-800 dark:text-slate-100'>
+                <p className='mt-1.5 text-base font-bold text-slate-900 dark:text-slate-100'>
                   ZIAPP Ready
                 </p>
                 <p className='text-[11px] text-slate-500 dark:text-slate-400'>
@@ -264,7 +263,7 @@ export default function Overview() {
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
         {/* Kartu Ringkas Status Siklus Tahapan ZI Saat Ini */}
         <Card className='border-blue-200/70 bg-gradient-to-r from-blue-50/60 via-indigo-50/40 to-white shadow-xs dark:border-slate-800 dark:from-slate-900/80 dark:via-blue-950/20 dark:to-slate-900/80'>
@@ -391,7 +390,7 @@ export default function Overview() {
                 <Link href={activeStage.actionUrl}>
                   <Button
                     size='sm'
-                    className='h-7.5 gap-1 bg-blue-600 text-xs font-semibold text-white hover:bg-blue-700'
+                    className='h-8 gap-1.5 bg-blue-600 text-xs font-semibold text-white hover:bg-blue-700'
                   >
                     <span>{activeStage.actionText}</span>
                     <ArrowRight className='h-3 w-3' />
@@ -820,9 +819,9 @@ export default function Overview() {
                 </div>
 
                 <p className='text-xs leading-relaxed text-slate-600 dark:text-slate-300'>
-                  Pengingat otomatis batas waktu (*deadline reminder*),
-                  konfirmasi pengunggahan bukti, serta info catatan revisi
-                  dikirim langsung ke WhatsApp penanggung jawab pilar.
+                  Pengingat otomatis batas waktu (pengingat tenggat), konfirmasi
+                  pengunggahan bukti, serta info catatan revisi dikirim langsung
+                  ke WhatsApp penanggung jawab pilar.
                 </p>
               </div>
 
@@ -842,13 +841,13 @@ export default function Overview() {
           </div>
         </div>
 
-        {/* Alur Kolaborasi ZI */}
-        <Card className='border-blue-200/50 bg-gradient-to-r from-blue-50/50 via-indigo-50/30 to-slate-50/50 dark:border-slate-800 dark:from-slate-900/60 dark:via-blue-950/20 dark:to-slate-900/60'>
-          <CardContent className='space-y-4 p-5 md:p-6'>
+        {/* Alur Kolaborasi ZI: Sequential Step Progression */}
+        <Card className='border-slate-200/80 bg-slate-50/70 shadow-2xs dark:border-slate-800 dark:bg-slate-900/70'>
+          <CardContent className='space-y-5 p-5 md:p-6'>
             <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
               <div className='space-y-1'>
-                <h3 className='flex items-center space-x-2 text-base font-bold text-slate-800 dark:text-slate-100'>
-                  <Building2 className='h-4.5 w-4.5 text-blue-600 dark:text-blue-400' />
+                <h3 className='flex items-center space-x-2 text-base font-bold text-slate-900 dark:text-slate-100'>
+                  <Building2 className='h-4 w-4 text-blue-600 dark:text-blue-400' />
                   <span>Alur Kerja Menuju Predikat WBK &amp; WBBM</span>
                 </h3>
                 <p className='text-xs text-slate-500 dark:text-slate-400'>
@@ -860,7 +859,7 @@ export default function Overview() {
                 <Button
                   size='sm'
                   variant='outline'
-                  className='dark:bg-slate-850 h-8 shrink-0 border-blue-200 bg-white text-xs font-semibold text-blue-700 hover:bg-blue-50 dark:border-slate-700 dark:text-blue-300'
+                  className='h-8 shrink-0 border-slate-200 bg-white text-xs font-semibold text-blue-700 hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-800 dark:text-blue-300 dark:hover:bg-slate-700/80'
                 >
                   <BookOpen className='mr-1.5 h-3.5 w-3.5' />
                   Pusat Informasi &amp; Bagan
@@ -868,65 +867,71 @@ export default function Overview() {
               </Link>
             </div>
 
-            <div className='grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2 lg:grid-cols-4'>
-              <div className='rounded-xl border border-white/80 bg-white/70 p-3 shadow-2xs dark:border-slate-800 dark:bg-slate-900/70'>
-                <div className='flex items-center space-x-1.5 text-xs font-bold text-blue-600 dark:text-blue-400'>
-                  <span className='flex h-4.5 w-4.5 items-center justify-center rounded-full bg-blue-100 text-[10px] text-blue-700 dark:bg-blue-900/50 dark:text-blue-300'>
+            <div className='relative grid grid-cols-1 gap-4 pt-1 sm:grid-cols-2 lg:grid-cols-4'>
+              {/* Connector line on desktop */}
+              <div
+                aria-hidden='true'
+                className='pointer-events-none absolute top-6 right-12 left-12 hidden h-px bg-slate-200 lg:block dark:bg-slate-700/80'
+              />
+
+              <div className='relative flex flex-col gap-1.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900'>
+                <div className='flex items-center gap-2 text-xs font-bold text-blue-600 dark:text-blue-400'>
+                  <span className='flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[11px] font-bold text-blue-700 tabular-nums dark:bg-blue-950 dark:text-blue-300'>
                     1
                   </span>
                   <span>Penyusunan Bukti</span>
                 </div>
-                <p className='mt-1 text-xs font-semibold text-slate-800 dark:text-slate-200'>
+                <p className='text-xs font-semibold text-slate-800 dark:text-slate-200'>
                   Operator Tim Kerja
                 </p>
-                <p className='mt-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400'>
+                <p className='text-[11px] leading-relaxed text-slate-500 dark:text-slate-400'>
                   Unggah berkas ke GDrive resmi dan input klaim nilai mandiri.
                 </p>
               </div>
 
-              <div className='rounded-xl border border-white/80 bg-white/70 p-3 shadow-2xs dark:border-slate-800 dark:bg-slate-900/70'>
-                <div className='flex items-center space-x-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400'>
-                  <span className='flex h-4.5 w-4.5 items-center justify-center rounded-full bg-indigo-100 text-[10px] text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300'>
+              <div className='relative flex flex-col gap-1.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900'>
+                <div className='flex items-center gap-2 text-xs font-bold text-indigo-600 dark:text-indigo-400'>
+                  <span className='flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-[11px] font-bold text-indigo-700 tabular-nums dark:bg-indigo-950 dark:text-indigo-300'>
                     2
                   </span>
                   <span>Reviu Koordinator</span>
                 </div>
-                <p className='mt-1 text-xs font-semibold text-slate-800 dark:text-slate-200'>
+                <p className='text-xs font-semibold text-slate-800 dark:text-slate-200'>
                   Koordinator Pilar 1 s.d 6
                 </p>
-                <p className='mt-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400'>
+                <p className='text-[11px] leading-relaxed text-slate-500 dark:text-slate-400'>
                   Periksa kesesuaian berkas; berikan catatan perbaikan bila
                   perlu.
                 </p>
               </div>
 
-              <div className='rounded-xl border border-white/80 bg-white/70 p-3 shadow-2xs dark:border-slate-800 dark:bg-slate-900/70'>
-                <div className='flex items-center space-x-1.5 text-xs font-bold text-sky-600 dark:text-sky-400'>
-                  <span className='flex h-4.5 w-4.5 items-center justify-center rounded-full bg-sky-100 text-[10px] text-sky-700 dark:bg-sky-900/50 dark:text-sky-300'>
+              <div className='relative flex flex-col gap-1.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900'>
+                <div className='flex items-center gap-2 text-xs font-bold text-sky-600 dark:text-sky-400'>
+                  <span className='flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-100 text-[11px] font-bold text-sky-700 tabular-nums dark:bg-sky-950 dark:text-sky-300'>
                     3
                   </span>
                   <span>Pre-Audit &amp; QA</span>
                 </div>
-                <p className='mt-1 text-xs font-semibold text-slate-800 dark:text-slate-200'>
+                <p className='text-xs font-semibold text-slate-800 dark:text-slate-200'>
                   TPI &amp; Ketua ZI
                 </p>
-                <p className='mt-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400'>
+                <p className='text-[11px] leading-relaxed text-slate-500 dark:text-slate-400'>
                   Verifikasi izin akses tautan dan uji kelengkapan dokumen
                   wajib.
                 </p>
               </div>
 
-              <div className='rounded-xl border border-white/80 bg-white/70 p-3 shadow-2xs dark:border-slate-800 dark:bg-slate-900/70'>
-                <div className='flex items-center space-x-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400'>
-                  <span className='flex h-4.5 w-4.5 items-center justify-center rounded-full bg-emerald-100 text-[10px] text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300'>
+              <div className='relative flex flex-col gap-1.5 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900'>
+                <div className='flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400'>
+                  <span className='flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[11px] font-bold text-emerald-700 tabular-nums dark:bg-emerald-950 dark:text-emerald-300'>
                     4
                   </span>
                   <span>Sinkronisasi Pusat</span>
                 </div>
-                <p className='mt-1 text-xs font-semibold text-slate-800 dark:text-slate-200'>
+                <p className='text-xs font-semibold text-slate-800 dark:text-slate-200'>
                   Asesmen Nasional
                 </p>
-                <p className='mt-0.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400'>
+                <p className='text-[11px] leading-relaxed text-slate-500 dark:text-slate-400'>
                   Data terverifikasi siap disubmit ke portal ZIAPP pusat.
                 </p>
               </div>
