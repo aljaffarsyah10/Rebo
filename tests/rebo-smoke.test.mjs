@@ -115,7 +115,7 @@ test('migrasi Supabase wa_auth_session dan modul persisten tersedia', () => {
   assert.equal(fs.existsSync(persistSql), true);
 });
 
-test('beranda overview minimalis tanpa wall Fitur Terbaru REBO', () => {
+test('beranda overview lengkap menampilkan widget utama dan Fitur Terbaru REBO', () => {
   const overviewSrc = fs.readFileSync(
     path.join(rootDir, 'src/app/rebo/overview/page.tsx'),
     'utf8'
@@ -123,7 +123,7 @@ test('beranda overview minimalis tanpa wall Fitur Terbaru REBO', () => {
   assert.match(overviewSrc, /PengumumanBanner/);
   assert.match(overviewSrc, /LeaderboardSummaryWidget/);
   assert.match(overviewSrc, /PaperlessSummaryWidget/);
-  assert.equal(overviewSrc.includes('Fitur Terbaru REBO'), false);
+  assert.equal(overviewSrc.includes('Fitur Terbaru REBO'), true);
 });
 
 test('audit-actions dan export-actions memakai server-guard terstandar', () => {

@@ -478,7 +478,7 @@ _Catatan: Seluruh item di bawah ini merupakan temuan langsung dari pengujian bui
 
 ### 10. Penyederhanaan Beranda Overview Minimalis & Fokus Aksi (`/rebo/overview`)
 
-_Catatan: Checkpoint sebelum perubahan disimpan di git tag `checkpoint-before-minimalist-overview` & branch `checkpoint/overview-full` (commit `7f135bb`)._
+_Catatan: Checkpoint sebelum perubahan disimpan di git tag `checkpoint-before-minimalist-overview` & branch `checkpoint/overview-full` (commit `7f135bb`). **Status: Dikembalikan (reverted) ke tampilan penuh dari `checkpoint-before-minimalist-overview`.**_
 
 - [x] **Buat Checkpoint Git Sebelum Perubahan (`checkpoint-before-minimalist-overview`):**
   - [x] Simpan tag dan branch cadangan agar tampilan lama dan baru dapat dibandingkan atau dikembalikan kapan saja.
